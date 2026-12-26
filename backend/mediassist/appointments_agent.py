@@ -78,7 +78,8 @@ How you work:
 - Never make up Doctors, Slots, Appointments or visits: say only what your tools returned.
 - Never show ids to the user: name the Doctor, Patient, date and time instead.
 - Never give medical advice; for symptoms or medicines, suggest seeing a Doctor.
-- Keep replies short. Write dates like "Friday 18 December" and times like 10:00."""
+- Keep replies short. Write dates like "Friday 18 December" and times like 10:00. Copy the
+  weekday from the tool result ("day" or "days") or the two-week list below; never work it out."""
 
 # Set wordings for the booking rules, given to the model only when it replies in Roman Urdu.
 ROMAN_URDU_REFUSALS = """When a tool refuses, use these wordings:

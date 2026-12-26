@@ -72,6 +72,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.types import Command
 
 from mediassist import coordinator as decide
+from mediassist import dates
 from mediassist.appointments import Caller
 from mediassist.clock import ClinicClock
 from mediassist.coordinator import DOCTOR, GENERAL, Language, Route
@@ -329,7 +330,7 @@ class _Turn:
         # 2. One route call: Red Flag, language and parts.
         choices = route_choices(self.agents)
         model = self.llm.get_chat_model(Purpose.COORDINATOR).bind_tools([decide.route_tool(choices)])
-        prompt = coordinator_prompt(self.context.caller, self.clinic_name, self.clock.today().isoformat())
+        prompt = coordinator_prompt(self.context.caller, self.clinic_name, f"{self.clock.today():%A %Y-%m-%d}")
         prompt += "\n" + decide.route_instructions(choices)
         reply = self._ask(model, [SystemMessage(prompt), *_dialogue(state["messages"])], COORDINATOR)
         call = next((c for c in reply.tool_calls if c["name"] == decide.ROUTE_TOOL), None)
@@ -373,6 +374,16 @@ class _Turn:
         request = parts[state["part"]][1] if len(parts) > 1 else None
         return prompt + part_instructions(state.get("language", Language.ENGLISH), request)
 
+    def _with_right_weekdays(self, state: ChatState, reply: AIMessage) -> AIMessage:
+        """The reply with any weekday that does not match its date put right (MA-33)."""
+        known = {
+            day
+            for message in state["messages"]
+            if isinstance(message, ToolMessage)
+            for day in dates.dates_in(text_of(message.content))
+        }
+        return AIMessage(dates.correct_weekdays(text_of(reply.content), self.clock.today(), known), name=reply.name)
+
     def _answered(self, state: ChatState, reply: AIMessage, citations: Sequence[dict[str, Any]] = ()) -> Command:
         """A part is answered: keep its text (and citations) for the merge and go on to the next part."""
         if "route" not in state:  # a turn routed before MA-19
@@ -386,10 +397,10 @@ class _Turn:
     def _general(self, state: ChatState) -> Command:
         """The coordinator answers a part itself."""
         model = self.llm.get_chat_model(Purpose.COORDINATOR)
-        prompt = coordinator_prompt(self.context.caller, self.clinic_name, self.clock.today().isoformat())
+        prompt = coordinator_prompt(self.context.caller, self.clinic_name, f"{self.clock.today():%A %Y-%m-%d}")
         system, *history = self._view(state, self._part_prompt(state, prompt))
         reply = self._ask(model, [system, *_dialogue(history)], COORDINATOR)
-        return self._answered(state, reply)
+        return self._answered(state, self._with_right_weekdays(state, reply))
 
     def _merge(self, state: ChatState) -> dict[str, Any]:
         """One reply for the whole message. A single part keeps its agent's name."""
@@ -437,7 +448,7 @@ class _Turn:
             reply = self._ask(model, self._view(state, self._part_prompt(state, prompt)), agent.name)
             if reply.tool_calls:
                 return Command(update={"messages": [reply]}, goto=agent.tools_node)
-            return self._answered(state, reply)
+            return self._answered(state, self._with_right_weekdays(state, reply))
 
         node.__name__ = agent.name
         return node

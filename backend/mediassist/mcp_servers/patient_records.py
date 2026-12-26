@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from mediassist.appointments import AppointmentHook, AppointmentService, Caller, PatientRequired
 from mediassist.clock import ClinicClock
+from mediassist.dates import day_label
 from mediassist.mcp_servers.appointments import appointment_dict
 from mediassist.mcp_servers.base import CallerMCP, ToolCall, ToolRefusal, require_role, tool_hooks
 from mediassist.models import Appointment, Gender, Patient, Role, VisitNote
@@ -201,6 +202,7 @@ def build_patient_records_server(
                     "visits": [
                         {
                             "appointment_id": plan.appointment_id,
+                            "day": day_label(plan.slot_start),
                             "slot_start": plan.slot_start.isoformat(timespec="minutes"),
                             "doctor_name": plan.doctor_name,
                             "specialty": plan.specialty,
