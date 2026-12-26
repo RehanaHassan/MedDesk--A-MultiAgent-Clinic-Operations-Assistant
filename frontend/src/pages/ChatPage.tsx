@@ -265,7 +265,7 @@ export function ChatPage() {
   })
 
   return (
-    <section className="flex h-[calc(100svh-8.5rem)] min-h-[28rem] gap-4">
+    <section className="flex h-[calc(100svh-var(--frame))] min-h-[28rem] gap-4">
       <aside className="hidden w-60 shrink-0 flex-col gap-3 md:flex">
         <Button onClick={newChat} variant="outline" className="justify-start">
           <MessageSquarePlus /> New chat
@@ -331,7 +331,7 @@ export function ChatPage() {
                 placeholder="Type a message…"
                 aria-label="Message"
                 maxLength={2000}
-                className="max-h-40 min-h-9 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="max-h-40 min-h-9 flex-1 resize-none rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               />
               <ComposerPrimitive.Send asChild>
                 <Button size="icon" aria-label="Send">

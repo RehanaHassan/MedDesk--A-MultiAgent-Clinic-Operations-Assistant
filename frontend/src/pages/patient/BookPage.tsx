@@ -272,7 +272,7 @@ export function BookPage() {
 
           <FormError message={error} />
 
-          <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+          <div className="sticky bottom-(--bottom-bar) -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             <Button className="w-full sm:w-auto" disabled={!slot} onClick={() => setConfirming(true)}>
               {moving ? 'Review new time' : 'Review booking'}
             </Button>
