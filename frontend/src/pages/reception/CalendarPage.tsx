@@ -398,7 +398,7 @@ function SlotGrid({ columns, data, locked, onSlot }: { columns: Column[]; data: 
             {filled.map((c) => (
               <th key={c.key} scope="col" className="w-32 border-b border-l px-2 py-2.5 font-semibold">
                 {c.onOpen ? (
-                  <button type="button" onClick={c.onOpen} title="See every doctor on this day" className="hover:underline">
+                  <button type="button" onClick={c.onOpen} title="See every doctor on this day" className="min-h-8 w-full rounded-md hover:bg-accent">
                     {c.label}
                   </button>
                 ) : (

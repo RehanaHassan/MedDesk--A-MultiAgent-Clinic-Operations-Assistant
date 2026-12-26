@@ -49,14 +49,13 @@ function wall(iso: string): Date {
 
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options)
 const longDate = fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-const dayMonth = fmt({ weekday: 'long', day: 'numeric', month: 'long' })
 const shortDay = fmt({ weekday: 'short', day: 'numeric', month: 'short' })
 const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 
 /** "Monday 21 December 2026" */
 export const formatLongDate = (iso: string) => longDate.format(wall(iso))
 /** "Monday, 21 December" */
-export const formatDay = (iso: string) => dayMonth.format(wall(iso))
+export const formatDay = (iso: string) => formatLongDate(iso).replace(/ \d{4}$/, '')
 /** "Mon 21 Dec" */
 export const formatShortDay = (iso: string) => shortDay.format(wall(iso))
 /** "9:00 AM" */

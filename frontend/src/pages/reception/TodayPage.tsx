@@ -146,14 +146,14 @@ export function TodayPage() {
                       lead={formatTime(a.slot_start)}
                       name={a.patient_name}
                       detail={
-                        <>
+                        <span className="flex flex-wrap gap-x-3">
                           {a.doctor_name}
                           {a.patient_phone && (
-                            <a className="ml-3 inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground" href={`tel:${a.patient_phone}`}>
+                            <a className="inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground" href={`tel:${a.patient_phone}`}>
                               <Phone className="size-3" /> {formatPhone(a.patient_phone)}
                             </a>
                           )}
-                        </>
+                        </span>
                       }
                     >
                       <StatusBadge status={a.status} cancelledBy={a.cancelled_by} />

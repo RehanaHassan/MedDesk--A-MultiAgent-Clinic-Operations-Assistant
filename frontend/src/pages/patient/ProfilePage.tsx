@@ -5,11 +5,13 @@ import { CheckCircle2, Loader2 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { roleHome } from '@/auth/roles'
 import { FormError } from '@/components/AuthLayout'
+import { Loading, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { api, fieldErrors } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 type Gender = 'Male' | 'Female' | 'Other'
 
@@ -96,26 +98,18 @@ export function ProfilePage() {
     errors[key] && <p className="text-sm text-destructive">{key === 'gender' || key === 'age' ? fixMessage(key, errors[key]) : errors[key]}</p>
 
   return (
-    <section className="mx-auto max-w-md space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{completing ? 'Complete your profile' : 'Your profile'}</h1>
-        <p className="text-muted-foreground">
-          {completing
-            ? 'Before you book, tell us how the Clinic can reach you.'
-            : 'Keep your contact details up to date.'}
-        </p>
-      </div>
+    <section className={cn('max-w-xl space-y-6', completing && 'mx-auto')}>
+      <PageHeader
+        title={completing ? 'Complete your profile' : 'Your profile'}
+        subtitle={completing ? 'Before you book, tell us how the clinic can reach you.' : 'Keep your contact details up to date.'}
+      />
 
-      {!profile && !error && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
-      )}
+      {!profile && !error && <Loading />}
 
       <FormError message={error} />
 
       {profile && (
-        <form className="space-y-4 rounded-lg border bg-card p-4 sm:p-6" onSubmit={onSubmit} noValidate>
+        <form className="space-y-4 rounded-xl border bg-card p-4 sm:p-6" onSubmit={onSubmit} noValidate>
           <div className="space-y-2">
             <Label htmlFor="name">Full name</Label>
             <Input id="name" autoComplete="name" required value={form.name} onChange={set('name')} {...field('name')} />
