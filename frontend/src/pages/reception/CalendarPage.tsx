@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Empty, Loading, Notice, PageHeader } from '@/components/page'
 import { PatientLine, PatientPicker } from '@/components/PatientPicker'
-import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/select'
 import { api, errorCode, errorMessage } from '@/lib/api'
 import {
   dateOf,
@@ -38,8 +37,6 @@ type Data = { key: string; appointments: Appointment[]; slots: Map<number, Slot[
 /** Refusals that mean "this Slot is no longer free": reload and choose again. */
 const STALE_SLOT = new Set(['slot_taken', 'slot_in_past', 'slot_too_far_ahead', 'outside_schedule', 'doctor_on_leave'])
 
-const DOCTOR_COLOURS = ['bg-sky-500', 'bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-violet-500', 'bg-slate-500']
-
 /** Monday of the week holding `day` ("2026-12-17" -> "2026-12-14"). */
 function mondayOf(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
@@ -53,13 +50,14 @@ function shiftDays(day: string, by: number): string {
 }
 
 const timeOf = (iso: string) => iso.slice(11, 16)
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
 /**
- * Story 39 (and 40, 43 on screen): every Doctor's free Slots and Appointments by day
- * or week, filtered by Doctor. A click on a free Slot books it for any Patient (found
- * by search or registered as a Walk-in on the spot). ?reschedule=<id> moves that
- * Appointment, ?rebook=<id> books again for a Patient whose Appointment the Clinic
- * cancelled, and ?patient=<id> books for a chosen Patient.
+ * Story 39 (and 40, 43 on screen): free Slots and Appointments, one Doctor's week or
+ * every Doctor's day. A click on a free Slot books it for any Patient (found by search
+ * or registered as a Walk-in on the spot). ?reschedule=<id> moves that Appointment,
+ * ?rebook=<id> books again for a Patient whose Appointment the Clinic cancelled, and
+ * ?patient=<id> books for a chosen Patient.
  */
 export function CalendarPage() {
   const [params, setParams] = useSearchParams()
@@ -72,7 +70,7 @@ export function CalendarPage() {
   const [mode, setMode] = useState<Mode>({ kind: 'book', patient: null })
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const [view, setView] = useState<View>('day')
+  const [view, setView] = useState<View>('week')
   const [anchor, setAnchor] = useState<string | null>(null)
   const [doctorFilter, setDoctorFilter] = useState('all')
   const [version, setVersion] = useState(0)
@@ -112,10 +110,12 @@ export function CalendarPage() {
   }, [rescheduleId, rebookId, patientId])
 
   const locked = mode.kind !== 'book'
-  const visibleDoctors = useMemo(
-    () => (doctors ?? []).filter((d) => doctorFilter === 'all' || String(d.id) === doctorFilter),
-    [doctors, doctorFilter],
-  )
+  // The week shows one Doctor: the chosen one, or the first. A chosen Doctor who no longer
+  // takes appointments gives none, never someone else's Slots.
+  const visibleDoctors = useMemo(() => {
+    if (doctorFilter !== 'all') return (doctors ?? []).filter((d) => String(d.id) === doctorFilter)
+    return view === 'week' ? (doctors ?? []).slice(0, 1) : (doctors ?? [])
+  }, [doctors, doctorFilter, view])
   const days = anchor ? (view === 'day' ? [anchor] : nextDays(mondayOf(anchor), 7)) : []
   const from = days[0]
   const to = days[days.length - 1]
@@ -199,19 +199,39 @@ export function CalendarPage() {
     }
   }
 
-  const colour = (doctorId: number) =>
-    DOCTOR_COLOURS[(doctors ?? []).findIndex((d) => d.id === doctorId) % DOCTOR_COLOURS.length]
   const move = (direction: -1 | 1) => anchor && setAnchor(shiftDays(anchor, direction * (view === 'day' ? 1 : 7)))
 
   return (
     <section className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Clinic Calendar</h1>
-        <p className="text-muted-foreground">Click a free Slot to book it.</p>
-      </div>
+      <PageHeader
+        title="Clinic calendar"
+        subtitle={from ? (view === 'day' ? formatLongDate(from) : `${formatShortDay(from)} to ${formatShortDay(to)}`) : '\u00a0'}
+        action={
+          clinic && (
+            <div className="flex flex-wrap gap-2">
+              <div className="flex gap-1 rounded-lg border border-input bg-card p-1" role="group" aria-label="View">
+                {(['week', 'day'] as const).map((v) => (
+                  <Button key={v} size="sm" variant={view === v ? 'default' : 'ghost'} aria-pressed={view === v} onClick={() => setView(v)}>
+                    {v === 'day' ? 'Day' : 'Week'}
+                  </Button>
+                ))}
+              </div>
+              <Button variant="outline" size="icon" aria-label={view === 'day' ? 'Previous day' : 'Previous week'} onClick={() => move(-1)}>
+                <ChevronLeft />
+              </Button>
+              <Button variant="outline" onClick={() => setAnchor(clinic.today)}>
+                Today
+              </Button>
+              <Button variant="outline" size="icon" aria-label={view === 'day' ? 'Next day' : 'Next week'} onClick={() => move(1)}>
+                <ChevronRight />
+              </Button>
+            </div>
+          )
+        }
+      />
 
       {mode.kind !== 'book' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-accent px-4 py-2 text-sm">
           <span>
             {mode.kind === 'reschedule' ? 'Moving' : 'Rebooking'}{' '}
             <span className="font-medium">{mode.appointment.patient_name}</span> with {mode.appointment.doctor_name}
@@ -225,7 +245,7 @@ export function CalendarPage() {
         </div>
       )}
       {mode.kind === 'book' && mode.patient && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-accent px-4 py-2 text-sm">
           <span>
             Booking for <span className="font-medium">{mode.patient.name}</span>. Choose a free Slot.
           </span>
@@ -236,77 +256,65 @@ export function CalendarPage() {
       )}
 
       {notice && (
-        <p role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
+        <Notice>
           {notice}{' '}
           <Link to={receptionPaths.today} className="underline">
             Today's appointments
           </Link>
-        </p>
+        </Notice>
       )}
       <FormError message={loadError} />
       {!target && <FormError message={error} />}
 
       {clinic && doctors && anchor && (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-md border">
-              <Button variant="ghost" size="icon" aria-label={view === 'day' ? 'Previous day' : 'Previous week'} onClick={() => move(-1)}>
-                <ChevronLeft />
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setAnchor(clinic.today)}>
-                Today
-              </Button>
-              <Button variant="ghost" size="icon" aria-label={view === 'day' ? 'Next day' : 'Next week'} onClick={() => move(1)}>
-                <ChevronRight />
-              </Button>
-            </div>
-            <div className="flex rounded-md border p-0.5" role="group" aria-label="View">
-              {(['day', 'week'] as const).map((v) => (
-                <Button key={v} size="sm" variant={view === v ? 'default' : 'ghost'} aria-pressed={view === v} onClick={() => setView(v)}>
-                  {v === 'day' ? 'Day' : 'Week'}
-                </Button>
-              ))}
-            </div>
-            <Select
-              aria-label="Doctor"
-              className="w-auto"
-              value={doctorFilter}
-              disabled={locked}
-              onChange={(e) => setDoctorFilter(e.target.value)}
-            >
-              <option value="all">All Doctors</option>
-              {doctors.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} · {d.specialty}
-                </option>
-              ))}
-            </Select>
-            <span className="text-sm font-medium">
-              {view === 'day' ? formatLongDate(anchor) : `${formatShortDay(from)} – ${formatShortDay(to)}`}
-            </span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Doctor">
+            {[...(view === 'day' ? [{ id: 'all', name: 'All doctors' }] : []), ...doctors].map((d) => {
+              const on = view === 'day' && doctorFilter === 'all' ? d.id === 'all' : d.id === visibleDoctors[0]?.id
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={locked}
+                  onClick={() => setDoctorFilter(String(d.id))}
+                  className={cn(
+                    'min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed',
+                    on ? 'border-primary bg-accent text-accent-foreground' : 'border-input bg-card hover:bg-accent disabled:opacity-50',
+                  )}
+                >
+                  {d.name}
+                </button>
+              )
+            })}
           </div>
 
-          {!ready ? (
-            <p className="text-sm text-muted-foreground">
-              <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-            </p>
-          ) : view === 'day' ? (
-            <DayGrid day={anchor} doctors={visibleDoctors} data={data} onSlot={openSlot} />
-          ) : (
-            <WeekGrid
-              days={days}
-              today={clinic.today}
-              doctors={visibleDoctors}
+          {visibleDoctors.length === 0 ? (
+            <Empty>{locked ? 'This doctor is no longer taking appointments.' : 'No doctors are taking appointments.'}</Empty>
+          ) : ready ? (
+            <SlotGrid
+              columns={
+                view === 'day'
+                  ? visibleDoctors.map((doctor) => ({ key: String(doctor.id), day: anchor, doctor, label: doctor.name, detail: doctor.specialty }))
+                  : days.map((day) => ({
+                      key: day,
+                      day,
+                      doctor: visibleDoctors[0],
+                      label: formatShortDay(day),
+                      detail: day === clinic.today ? 'Today' : undefined,
+                      onOpen: () => (setAnchor(day), setView('day'), !locked && setDoctorFilter('all')),
+                    }))
+              }
               data={data}
-              colour={colour}
-              showDoctor={visibleDoctors.length > 1}
+              locked={locked}
               onSlot={openSlot}
-              onDay={(d) => (setAnchor(d), setView('day'))}
             />
+          ) : (
+            !loadError && <Loading />
           )}
-          <p className="text-xs text-muted-foreground">
-            Free Slots come from each Doctor's Weekly Schedule, minus Leave and bookings; only the next{' '}
-            {clinic.booking_window_days} days can be booked. Cancelled appointments are not shown here.
+          <p className="text-sm text-muted-foreground">
+            White spaces are free Slots: choose one to book it. Grey ones can't be booked: the doctor is away, or the time is past or
+            more than {clinic.booking_window_days} days ahead.
           </p>
         </>
       )}
@@ -352,142 +360,100 @@ export function CalendarPage() {
 
 type SlotHandler = (doctor: Doctor, slot: Slot) => void
 
-function DayGrid({ day, doctors, data, onSlot }: { day: string; doctors: Doctor[]; data: Data; onSlot: SlotHandler }) {
-  const appointments = data.appointments.filter((a) => dateOf(a.slot_start) === day)
-  const times = [
-    ...new Set([
-      ...doctors.flatMap((d) => (data.slots.get(d.id) ?? []).filter((s) => dateOf(s.start) === day).map((s) => timeOf(s.start))),
-      ...appointments.map((a) => timeOf(a.slot_start)),
-    ]),
-  ].sort()
+/** One Doctor on one day. `onOpen` makes the heading a way into that day. */
+type Column = { key: string; day: string; doctor: Doctor; label: string; detail?: string; onOpen?: () => void }
 
-  if (times.length === 0) {
-    return <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">No free Slots or appointments on this day.</p>
-  }
+const BLOCKS: Record<Appointment['status'], string> = {
+  Booked: 'bg-primary text-primary-foreground',
+  Completed: 'bg-[#e3ecfb] text-[#1c4a8c]',
+  'No-show': 'bg-[#fdeccb] text-[#7a4b00]',
+  Cancelled: '',
+}
+
+/** A line per 15 minutes that any column uses; bookings are solid, free Slots blank. */
+function SlotGrid({ columns, data, locked, onSlot }: { columns: Column[]; data: Data; locked: boolean; onSlot: SlotHandler }) {
+  const filled = columns.map((column) => ({
+    ...column,
+    appointments: new Map(
+      data.appointments
+        .filter((a) => a.doctor_id === column.doctor.id && dateOf(a.slot_start) === column.day)
+        .map((a) => [timeOf(a.slot_start), a]),
+    ),
+    slots: new Map(
+      (data.slots.get(column.doctor.id) ?? []).filter((s) => dateOf(s.start) === column.day).map((s) => [timeOf(s.start), s]),
+    ),
+  }))
+  const times = [...new Set(filled.flatMap((c) => [...c.appointments.keys(), ...c.slots.keys()]))].sort()
+
+  if (times.length === 0) return <Empty>{locked ? 'No free Slots here. Try other days.' : 'No free Slots or appointments here.'}</Empty>
 
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full min-w-max border-collapse text-sm">
+    <div className="overflow-x-auto rounded-xl border bg-card">
+      <table className="w-full min-w-max table-fixed border-separate border-spacing-0 text-sm">
         <thead>
-          <tr className="border-b bg-muted/40">
-            <th className="sticky left-0 w-20 bg-muted/40 px-3 py-2 text-left font-medium">Time</th>
-            {doctors.map((d) => (
-              <th key={d.id} className="min-w-44 px-3 py-2 text-left font-medium">
-                {d.name}
-                <span className="block text-xs font-normal text-muted-foreground">{d.specialty}</span>
+          <tr>
+            <th className="sticky left-0 z-10 w-20 border-b bg-card">
+              <span className="sr-only">Time</span>
+            </th>
+            {filled.map((c) => (
+              <th key={c.key} scope="col" className="w-32 border-b border-l px-2 py-2.5 font-semibold">
+                {c.onOpen ? (
+                  <button type="button" onClick={c.onOpen} title="See every doctor on this day" className="min-h-8 w-full rounded-md hover:bg-accent">
+                    {c.label}
+                  </button>
+                ) : (
+                  c.label
+                )}
+                {c.detail && <span className="block text-xs font-normal text-muted-foreground">{c.detail}</span>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {times.map((t) => (
-            <tr key={t} className="border-b last:border-0">
-              <th scope="row" className="sticky left-0 bg-card px-3 py-1.5 text-left font-normal whitespace-nowrap tabular-nums text-muted-foreground">
-                {formatTime(`${day}T${t}:00`)}
-              </th>
-              {doctors.map((d) => {
-                const appointment = appointments.find((a) => a.doctor_id === d.id && timeOf(a.slot_start) === t)
-                const slot = (data.slots.get(d.id) ?? []).find((s) => s.start === `${day}T${t}:00`)
-                return (
-                  <td key={d.id} className="px-2 py-1">
-                    {appointment ? (
-                      <div className="flex items-center justify-between gap-2 rounded-md bg-primary/5 px-2 py-1">
-                        <span className="truncate">{appointment.patient_name}</span>
-                        <StatusBadge status={appointment.status} />
-                      </div>
-                    ) : slot ? (
-                      <button
-                        type="button"
-                        onClick={() => onSlot(d, slot)}
-                        aria-label={`Book ${d.name} at ${formatTime(slot.start)}`}
-                        className="w-full rounded-md border border-dashed border-primary/40 px-2 py-1 text-left text-primary hover:bg-primary/10"
-                      >
-                        Free
-                      </button>
-                    ) : null}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
+          {times.map((t, row) => {
+            // A darker line starts each hour, and marks a break in the day.
+            const line = row === 0 ? '' : t.endsWith(':00') || minutes(t) - minutes(times[row - 1]) > 15 ? 'border-t border-t-input' : 'border-t'
+            return (
+              <tr key={t}>
+                <th
+                  scope="row"
+                  className={cn('sticky left-0 z-10 bg-card pr-2.5 text-right text-xs font-normal whitespace-nowrap text-muted-foreground tabular-nums', line)}
+                >
+                  {formatTime(`2000-01-01T${t}:00`)}
+                </th>
+                {filled.map((c) => {
+                  const appointment = c.appointments.get(t)
+                  const slot = c.slots.get(t)
+                  return (
+                    <td key={c.key} className={cn('h-9 border-l p-0.5', line, !appointment && !slot && 'bg-muted')}>
+                      {appointment ? (
+                        <div
+                          title={`${formatTime(appointment.slot_start)} ${appointment.patient_name}, ${appointment.status}`}
+                          className={cn('truncate rounded-md px-2 py-1.5 text-xs font-semibold', BLOCKS[appointment.status])}
+                        >
+                          {appointment.patient_name}
+                          {appointment.status !== 'Booked' && `, ${appointment.status}`}
+                        </div>
+                      ) : slot ? (
+                        <button
+                          type="button"
+                          onClick={() => onSlot(c.doctor, slot)}
+                          aria-label={`Book ${c.doctor.name} on ${formatShortDay(slot.start)} at ${formatTime(slot.start)}`}
+                          className="block h-8 w-full rounded-md text-xs font-semibold text-accent-foreground hover:bg-accent focus-visible:bg-accent"
+                        >
+                          <span className="opacity-0 [button:hover>&]:opacity-100 [button:focus-visible>&]:opacity-100">
+                            {formatTime(slot.start)}
+                          </span>
+                        </button>
+                      ) : null}
+                    </td>
+                  )
+                })}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-function WeekGrid({
-  days,
-  today,
-  doctors,
-  data,
-  colour,
-  showDoctor,
-  onSlot,
-  onDay,
-}: {
-  days: string[]
-  today: string
-  doctors: Doctor[]
-  data: Data
-  colour: (doctorId: number) => string
-  showDoctor: boolean
-  onSlot: SlotHandler
-  onDay: (day: string) => void
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <div className="grid min-w-[56rem] grid-cols-7 gap-2">
-        {days.map((day) => (
-          <div key={day} className={cn('space-y-2 rounded-lg border bg-card p-2', day === today && 'border-primary')}>
-            <button type="button" onClick={() => onDay(day)} className="w-full text-left text-sm font-medium hover:underline">
-              {day === today ? 'Today' : formatShortDay(day)}
-            </button>
-            {doctors.map((d) => {
-              const appointments = data.appointments.filter((a) => a.doctor_id === d.id && dateOf(a.slot_start) === day)
-              const slots = (data.slots.get(d.id) ?? []).filter((s) => dateOf(s.start) === day)
-              if (appointments.length === 0 && slots.length === 0) return null
-              const entries = [
-                ...appointments.map((a) => ({ at: a.slot_start, appointment: a, slot: null })),
-                ...slots.map((s) => ({ at: s.start, appointment: null, slot: s })),
-              ].sort((a, b) => a.at.localeCompare(b.at))
-              return (
-                <div key={d.id} className="space-y-1">
-                  {showDoctor && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                      <span className={cn('size-2 rounded-full', colour(d.id))} />
-                      {d.name}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-1">
-                    {entries.map((e) =>
-                      e.appointment ? (
-                        <span
-                          key={`a${e.appointment.id}`}
-                          title={`${formatTime(e.at)} ${e.appointment.patient_name} · ${e.appointment.status}`}
-                          className="w-full truncate rounded bg-primary/10 px-1.5 py-0.5 text-xs"
-                        >
-                          {formatTime(e.at)} {e.appointment.patient_name}
-                        </span>
-                      ) : (
-                        <button
-                          key={`s${e.at}`}
-                          type="button"
-                          onClick={() => onSlot(d, e.slot!)}
-                          aria-label={`Book ${d.name} on ${formatShortDay(e.at)} at ${formatTime(e.at)}`}
-                          className="rounded border border-dashed border-primary/40 px-1 py-0.5 text-xs text-primary tabular-nums hover:bg-primary/10"
-                        >
-                          {formatTime(e.at)}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

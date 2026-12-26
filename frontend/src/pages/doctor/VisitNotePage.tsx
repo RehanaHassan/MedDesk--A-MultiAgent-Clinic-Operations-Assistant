@@ -4,6 +4,7 @@ import { ArrowLeft, Check, History, Loader2, Sparkles } from 'lucide-react'
 
 import { roleHome } from '@/auth/roles'
 import { FormError } from '@/components/AuthLayout'
+import { Empty, Loading, PageHeader } from '@/components/page'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -88,94 +89,106 @@ export function VisitNotePage() {
     }
   }
 
+  const back = (
+    <Button variant="outline" asChild>
+      <Link to={roleHome.Doctor}>
+        <ArrowLeft /> Back to my day
+      </Link>
+    </Button>
+  )
+
+  if (!appointment) {
+    return (
+      <section className="space-y-6">
+        <PageHeader title="Visit note" action={back} />
+        {loadError ? <FormError message={loadError} /> : <Loading />}
+      </section>
+    )
+  }
+
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <Button variant="ghost" size="sm" asChild>
-        <Link to={roleHome.Doctor}>
-          <ArrowLeft /> My day
-        </Link>
-      </Button>
-
-      <FormError message={loadError} />
-      {!appointment && !loadError && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
-      )}
-
-      {appointment && (
-        <>
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Visit Note</h1>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{appointment.patient_name}</span>
-              <StatusBadge status={appointment.status} cancelledBy={appointment.cancelled_by} />
-              <Button variant="link" size="sm" className="h-auto p-0" asChild>
-                <Link to={doctorPaths.patientHistory(appointment.patient_id)}>
-                  <History /> History
-                </Link>
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {formatLongDate(appointment.slot_start)} at {formatTime(appointment.slot_start)}
-            </p>
+    <section className="space-y-6">
+      <PageHeader
+        title={appointment.patient_name}
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {formatLongDate(appointment.slot_start)} at {formatTime(appointment.slot_start)}
+            <StatusBadge status={appointment.status} cancelledBy={appointment.cancelled_by} />
+          </span>
+        }
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to={doctorPaths.patientHistory(appointment.patient_id)}>
+                <History /> History
+              </Link>
+            </Button>
+            {back}
           </div>
+        }
+      />
 
-          {appointment.status !== 'Booked' ? (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              Only Booked appointments take a Visit Note. This one is {appointment.status}.
-            </p>
-          ) : (
-            <form className="space-y-4" onSubmit={submit} noValidate>
-              <div className="space-y-1.5 rounded-lg border p-3">
-                <Label htmlFor="consultation-note">Consultation Note</Label>
-                <p className="text-xs text-muted-foreground">
-                  Type or paste your notes from the visit. The assistant drafts the four sections from them; nothing is
-                  saved until you approve.
-                </p>
-                <Textarea
-                  id="consultation-note"
-                  rows={5}
-                  maxLength={MAX_CONSULTATION_NOTE}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-                <FormError message={draftError} />
-                <Button type="button" variant="outline" disabled={drafting || busy} onClick={() => void generate()}>
-                  {drafting ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                  Generate SOAP Draft
-                </Button>
-              </div>
-              {drafted && (
-                <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm">
-                  AI draft: check and edit every section. Only what you approve is saved.
-                </p>
-              )}
-              {soapSections.map(({ key, label, hint }) => (
-                <div key={key} className="space-y-1.5">
-                  <Label htmlFor={`soap-${key}`}>{label}</Label>
-                  <p className="text-xs text-muted-foreground">{hint}</p>
-                  <Textarea
-                    id={`soap-${key}`}
-                    rows={key === 'plan' ? 4 : 3}
-                    maxLength={5000}
-                    value={form[key]}
-                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  />
-                </div>
-              ))}
-              <FormError message={error} />
-              <p className="text-sm text-muted-foreground">
-                Approving saves the note as written above under your name and marks the appointment Completed. It cannot
-                be edited after.
+      {appointment.status !== 'Booked' ? (
+        <Empty>Only Booked appointments take a visit note. This one is {appointment.status}.</Empty>
+      ) : (
+        <form className="grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]" onSubmit={submit} noValidate>
+          <section className="space-y-3.5 rounded-xl bg-muted p-4 max-lg:border sm:p-5">
+            <h2 className="text-lg font-semibold">Your notes</h2>
+            <div className="space-y-1.5">
+              <Label htmlFor="consultation-note">Consultation note</Label>
+              <Textarea
+                id="consultation-note"
+                aria-describedby="consultation-hint"
+                rows={9}
+                maxLength={MAX_CONSULTATION_NOTE}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <p id="consultation-hint" className="text-sm text-muted-foreground">
+                Type or paste your notes from the visit. The assistant drafts the four sections from them; nothing is saved until you
+                approve.
               </p>
-              <Button type="submit" disabled={busy || drafting}>
-                {busy ? <Loader2 className="animate-spin" /> : <Check />}
-                Approve and save
-              </Button>
-            </form>
-          )}
-        </>
+            </div>
+            <FormError message={draftError} />
+            <Button type="button" variant="outline" disabled={drafting || busy} onClick={() => void generate()}>
+              {drafting ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              Generate SOAP draft
+            </Button>
+          </section>
+
+          <section className="space-y-3.5">
+            <h2 className="text-lg font-semibold">{drafted ? 'SOAP draft' : 'Visit note'}</h2>
+            {drafted && (
+              <p role="status" className="rounded-lg bg-[#fdeccb] px-3.5 py-2.5 text-sm text-[#5f3b00]">
+                AI draft. Check and edit every section. Only what you approve is saved.
+              </p>
+            )}
+            {soapSections.map(({ key, label, hint }) => (
+              <div key={key} className="space-y-1.5">
+                <Label htmlFor={`soap-${key}`}>
+                  {label}
+                  {key === 'plan' && ' (the patient sees this)'}
+                </Label>
+                <Textarea
+                  id={`soap-${key}`}
+                  rows={key === 'plan' ? 4 : 3}
+                  maxLength={5000}
+                  placeholder={hint}
+                  value={form[key]}
+                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                />
+              </div>
+            ))}
+            <FormError message={error} />
+            <p className="text-sm text-muted-foreground">
+              Approving saves the note as written above under your name and marks the appointment Completed. It cannot be edited after.
+            </p>
+            <Button type="submit" disabled={busy || drafting}>
+              {busy ? <Loader2 className="animate-spin" /> : <Check />}
+              Approve and save
+            </Button>
+          </section>
+        </form>
       )}
     </section>
   )

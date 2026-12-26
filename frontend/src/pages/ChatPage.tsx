@@ -265,7 +265,8 @@ export function ChatPage() {
   })
 
   return (
-    <section className="flex h-[calc(100svh-8.5rem)] min-h-[28rem] gap-4">
+    <section className="flex h-[calc(100svh-var(--frame))] min-h-[28rem] gap-5 max-md:-mx-4 max-md:-my-4 max-md:h-[calc(100svh-var(--frame)+2rem)]">
+      <h1 className="sr-only">Assistant</h1>
       <aside className="hidden w-60 shrink-0 flex-col gap-3 md:flex">
         <Button onClick={newChat} variant="outline" className="justify-start">
           <MessageSquarePlus /> New chat
@@ -280,8 +281,8 @@ export function ChatPage() {
               onClick={() => void open(c.id)}
               aria-current={c.id === activeId ? 'page' : undefined}
               className={cn(
-                'block w-full truncate rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent',
-                c.id === activeId ? 'bg-accent font-medium' : 'text-muted-foreground',
+                'block min-h-10 w-full truncate rounded-lg px-3 text-left text-sm hover:bg-accent',
+                c.id === activeId ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground',
               )}
             >
               {c.title}
@@ -291,9 +292,11 @@ export function ChatPage() {
       </aside>
 
       <AssistantRuntimeProvider runtime={runtime}>
-        <ThreadPrimitive.Root className="flex min-w-0 flex-1 flex-col rounded-lg border bg-card">
-          <div className="flex items-center justify-between border-b px-4 py-2 md:hidden">
-            <span className="text-sm font-medium">Assistant</span>
+        <ThreadPrimitive.Root className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-xl md:border">
+          <div className="flex items-center justify-between px-4 pt-3 md:hidden">
+            <span aria-hidden className="text-[1.75rem] leading-tight font-bold tracking-tight">
+              Assistant
+            </span>
             <Button onClick={newChat} variant="ghost" size="sm">
               <MessageSquarePlus /> New chat
             </Button>
@@ -321,7 +324,7 @@ export function ChatPage() {
             </ThreadPrimitive.Messages>
           </ThreadPrimitive.Viewport>
 
-          <div className="space-y-2 border-t p-3">
+          <div className="space-y-2 border-t bg-card p-3 sm:px-4">
             <FormError message={error} />
             {activity && <ActivityLine activity={activity} />}
             <ComposerPrimitive.Root className="flex items-end gap-2">
@@ -331,10 +334,10 @@ export function ChatPage() {
                 placeholder="Type a message…"
                 aria-label="Message"
                 maxLength={2000}
-                className="max-h-40 min-h-9 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="max-h-40 min-h-11 flex-1 resize-none rounded-[1.375rem] border border-input bg-card px-4 py-2.5 text-base md:text-[0.9375rem] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               />
               <ComposerPrimitive.Send asChild>
-                <Button size="icon" aria-label="Send">
+                <Button size="icon" className="rounded-full" aria-label="Send">
                   <SendHorizontal />
                 </Button>
               </ComposerPrimitive.Send>
@@ -383,17 +386,17 @@ function Bubble({
   if (item.role === 'user') {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[80%] whitespace-pre-wrap rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
+        <p className="max-w-[84%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-[0.9375rem] text-primary-foreground">
           {item.text}
         </p>
       </div>
     )
   }
   return (
-    <div className="max-w-[85%] space-y-2">
+    <div className="max-w-[88%] space-y-2 lg:max-w-2xl">
       {item.agentLabel && <p className="text-xs text-muted-foreground">{item.agentLabel}</p>}
       {(item.text || (running && !item.error)) && (
-        <p className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm">
+        <p className="w-fit whitespace-pre-wrap rounded-2xl rounded-bl-sm border bg-card px-4 py-2.5 text-[0.9375rem]">
           {item.text ? <ReplyText text={item.text} /> : <span className="text-muted-foreground">…</span>}
         </p>
       )}
@@ -442,8 +445,8 @@ function CitationCard({ citation }: { citation: Citation }) {
   const title = citation.document || 'Reference Document'
   const url = citation.source_url && /^https?:\/\//.test(citation.source_url) ? citation.source_url : null
   return (
-    <div className="rounded-lg border px-3 py-2 text-xs">
-      <p className="flex items-center gap-1.5 font-medium">
+    <div className="rounded-xl border bg-card px-4 py-2.5 text-sm">
+      <p className="flex items-center gap-1.5 font-semibold">
         <BookOpen className="size-3.5 shrink-0" />
         <span>
           Source:{' '}
@@ -503,41 +506,46 @@ function ConfirmationCard({
   const language = card.language === 'roman_urdu' ? 'roman_urdu' : 'english'
   const title = (CARD_TITLES[card.action] ?? OTHER_TITLE)[language]
   const rows: [string, string][] = []
-  if (card.doctor) rows.push(['Doctor', card.specialty ? `${card.doctor} (${card.specialty})` : card.doctor])
   if (card.patient) rows.push(['Patient', card.patient])
   if (card.from) rows.push(['From', formatWhen(card.from)])
-  if (card.date) rows.push([card.from ? 'To' : 'When', formatWhen(card)])
   for (const [key, value] of Object.entries(card.details ?? {})) rows.push([key.replace(/_/g, ' '), String(value)])
   const waiting = card.answer === undefined
 
   return (
     <section
       aria-label="Confirmation"
-      className={cn('space-y-3 rounded-lg border px-3 py-3 text-sm', waiting && 'border-primary/60 bg-primary/5')}
+      className={cn('space-y-3 rounded-2xl border bg-card p-4 text-sm', waiting && 'border-[#86bfae]')}
     >
-      <p className="flex items-center gap-1.5 font-medium">
+      <p className="flex items-center gap-2 text-base font-bold">
         <CalendarCheck className="size-4 text-primary" /> {title}
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="capitalize text-muted-foreground">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="space-y-1 rounded-xl bg-background px-4 py-3">
+        {card.date && <p className="text-[0.9375rem] font-semibold">{formatWhen(card)}</p>}
+        {card.doctor && <p className="text-muted-foreground">{card.specialty ? `${card.doctor}, ${card.specialty}` : card.doctor}</p>}
+        {rows.length > 0 && (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+            {rows.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted-foreground capitalize">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
       {waiting || card.answer === 'answering' ? (
-        <div className="flex gap-2">
-          <Button size="sm" disabled={busy} onClick={() => onAnswer(card, true)}>
+        <div className="flex gap-2.5">
+          <Button className="flex-1" disabled={busy} onClick={() => onAnswer(card, true)}>
             {card.answer === 'answering' ? <Loader2 className="animate-spin" /> : <Check />} Confirm
           </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => onAnswer(card, false)}>
+          <Button className="flex-1" variant="outline" disabled={busy} onClick={() => onAnswer(card, false)}>
             <X /> Cancel
           </Button>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          {card.answer === 'confirmed' ? 'Confirmed.' : 'Cancelled: nothing was changed.'}
+        // Only what the user answered: the reply below says whether it went through.
+        <p className="text-muted-foreground">
+          {card.answer === 'confirmed' ? 'You chose Confirm.' : 'Cancelled: nothing was changed.'}
         </p>
       )}
     </section>
@@ -563,9 +571,9 @@ function VisitNoteCard({
   return (
     <section
       aria-label="Visit Note approval"
-      className={cn('space-y-3 rounded-lg border px-3 py-3 text-sm', waiting && 'border-primary/60 bg-primary/5')}
+      className={cn('space-y-3 rounded-2xl border bg-card p-4 text-sm', waiting && 'border-[#86bfae]')}
     >
-      <p className="flex items-center gap-1.5 font-medium">
+      <p className="flex items-center gap-2 text-base font-bold">
         <FileText className="size-4 text-primary" /> Approve this Visit Note?
       </p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -582,7 +590,7 @@ function VisitNoteCard({
           </div>
         )}
       </dl>
-      <p className="text-xs text-muted-foreground">AI draft: check and edit every section. Only what you approve is saved.</p>
+      <p className="rounded-lg bg-[#fdeccb] px-3 py-2 text-[#5f3b00]">AI draft: check and edit every section. Only what you approve is saved.</p>
       {soapSections.map(({ key, label }) => (
         <div key={key} className="space-y-1">
           <Label htmlFor={id(key)}>{label}</Label>
@@ -600,10 +608,10 @@ function VisitNoteCard({
         <div className="space-y-2">
           {!form.plan.trim() && <p className="text-xs text-destructive">Write the Plan: it is what the Patient sees.</p>}
           <div className="flex gap-2">
-            <Button size="sm" disabled={busy || !form.plan.trim()} onClick={() => onAnswer(card, true, form)}>
+            <Button disabled={busy || !form.plan.trim()} onClick={() => onAnswer(card, true, form)}>
               {card.answer === 'answering' ? <Loader2 className="animate-spin" /> : <Check />} Approve and save
             </Button>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => onAnswer(card, false)}>
+            <Button variant="outline" disabled={busy} onClick={() => onAnswer(card, false)}>
               <X /> Cancel
             </Button>
           </div>

@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import type { Role } from '@/auth/roles'
+import { Loading, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { actionLabel, detailText, resultText } from '@/lib/activity'
 import { api, ApiError } from '@/lib/api'
+import type { Doctor } from '@/lib/clinic'
 import { cn } from '@/lib/utils'
 
 /** GET /activity-log entry. */
@@ -47,9 +50,12 @@ export function ActivityLogPage() {
   const [page, setPage] = useState(1)
   const [loaded, setLoaded] = useState<{ key: string; data: Page | null; error: string | null } | null>(null)
   const [actions, setActions] = useState<string[]>([])
+  const [doctors, setDoctors] = useState<Map<number, string>>(new Map())
 
   useEffect(() => {
     api.get<string[]>('/activity-log/actions').then(setActions, () => setActions([]))
+    // Names for the Doctor numbers in the details; without them the numbers show.
+    api.get<Doctor[]>('/doctors').then((list) => setDoctors(new Map(list.map((d) => [d.id, d.name]))), () => undefined)
   }, [])
 
   // The page shown is the last one loaded; it is "loading" until the current query's answer arrives.
@@ -97,14 +103,9 @@ export function ActivityLogPage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Activity log</h1>
-        <p className="text-muted-foreground">
-          Who did what, and when. Entries are permanent and cannot be edited.
-        </p>
-      </div>
+      <PageHeader title="Activity log" subtitle="Who did what, and when. Entries are permanent and cannot be edited." />
 
-      <form onSubmit={apply} className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-3 lg:grid-cols-6">
+      <form onSubmit={apply} className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:p-5 xl:grid-cols-6">
         <div className="space-y-1.5">
           <Label htmlFor="f-user">User ID</Label>
           <Input id="f-user" inputMode="numeric" value={draft.user_id} onChange={set('user_id')} placeholder="Any" />
@@ -122,9 +123,14 @@ export function ActivityLogPage() {
           <Label htmlFor="f-action">Action</Label>
           <Select id="f-action" value={draft.action} onChange={set('action')}>
             <option value="">Any</option>
-            {actions.map((action) => (
-              <option key={action}>{action}</option>
-            ))}
+            {actions
+              .map((action) => [action, actionLabel(action)])
+              .sort((a, b) => a[1].localeCompare(b[1]))
+              .map(([action, label]) => (
+                <option key={action} value={action}>
+                  {label}
+                </option>
+              ))}
           </Select>
         </div>
         <div className="space-y-1.5">
@@ -144,7 +150,7 @@ export function ActivityLogPage() {
           <Label htmlFor="f-to">To</Label>
           <Input id="f-to" type="date" value={draft.date_to} onChange={set('date_to')} />
         </div>
-        <div className="flex gap-2 sm:col-span-3 lg:col-span-6">
+        <div className="flex gap-2 sm:col-span-3 xl:col-span-6">
           <Button type="submit">Apply filters</Button>
           <Button type="button" variant="outline" onClick={clear}>
             Clear
@@ -154,61 +160,65 @@ export function ActivityLogPage() {
 
       {error && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm">{error}</div>}
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-muted-foreground">
+      <div className="overflow-x-auto rounded-xl border bg-card">
+        <table className="w-full min-w-[47rem] text-sm">
+          <thead className="bg-muted text-left text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 font-medium">Time</th>
-              <th className="px-3 py-2 font-medium">Who</th>
-              <th className="px-3 py-2 font-medium">Role</th>
-              <th className="px-3 py-2 font-medium">Action</th>
-              <th className="px-3 py-2 font-medium">Details</th>
-              <th className="px-3 py-2 font-medium">Result</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Time</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Who</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Role</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Action</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Details</th>
+              <th scope="col" className="px-4 py-3 font-semibold">Result</th>
             </tr>
           </thead>
           <tbody>
             {loading && !data && (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
+                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                  <Loading />
                 </td>
               </tr>
             )}
             {data?.items.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                   No entries match these filters.
                 </td>
               </tr>
             )}
             {data?.items.map((entry) => {
-              const problem = !entry.result.startsWith('success') // refused, or failed (an email)
+              const result = resultText(entry.result)
               return (
                 <tr key={entry.id} className={cn('border-t align-top', loading && 'opacity-60')}>
-                  <td className="whitespace-nowrap px-3 py-2">{formatTime(entry.timestamp)}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-4 py-3 whitespace-nowrap">{formatTime(entry.timestamp)}</td>
+                  <td className="px-4 py-3">
                     {entry.user_id === null ? (
                       <span className="text-muted-foreground">System</span>
                     ) : (
                       <>
-                        {entry.user_name ?? 'User'}{' '}
+                        <span className="font-semibold">{entry.user_name ?? 'User'}</span>{' '}
                         <span className="text-muted-foreground">#{entry.user_id}</span>
                       </>
                     )}
                   </td>
-                  <td className="px-3 py-2">{entry.role ?? '—'}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{entry.action}</td>
-                  <td className="max-w-sm break-words px-3 py-2 font-mono text-xs text-muted-foreground">
-                    {entry.args_summary || '—'}
+                  <td className="px-4 py-3">{entry.role ?? '—'}</td>
+                  <td className="px-4 py-3" title={entry.action}>
+                    {actionLabel(entry.action)}
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="max-w-sm px-4 py-3 break-words text-muted-foreground" title={entry.args_summary}>
+                    {detailText(entry.args_summary, doctors) || '—'}
+                    {result.reason && <span className="block text-foreground">{result.reason}</span>}
+                  </td>
+                  <td className="px-4 py-3">
                     <span
+                      title={entry.result}
                       className={cn(
-                        'inline-block rounded px-1.5 py-0.5 text-xs',
-                        problem ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary',
+                        'inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                        result.problem ? 'bg-[#fde6e3] text-[#96221a]' : 'bg-accent text-accent-foreground',
                       )}
                     >
-                      {entry.result}
+                      {result.label}
                     </span>
                   </td>
                 </tr>
@@ -218,7 +228,7 @@ export function ActivityLogPage() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>{data ? `${first}–${last} of ${data.total}` : ''}</span>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>

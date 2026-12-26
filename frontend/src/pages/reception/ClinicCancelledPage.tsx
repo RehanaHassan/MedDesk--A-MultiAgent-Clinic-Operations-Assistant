@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { CheckCircle2, Loader2, Phone } from 'lucide-react'
+import { CheckCircle2, Phone } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
+import { Empty, Loading, PageHeader, Panel, PersonRow } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { formatLongDate, formatTime, type Appointment, type Clinic } from '@/lib/clinic'
+import { dateOf, formatLongDate, formatShortDay, formatTime, type Appointment, type Clinic } from '@/lib/clinic'
 import { formatPhone } from '@/lib/patients'
 import { receptionPaths } from '@/pages/reception/paths'
 
@@ -44,54 +45,55 @@ export function ClinicCancelledPage() {
       (b) => b.patient_id === a.patient_id && b.doctor_id === a.doctor_id && Date.parse(b.created_at) >= Date.parse(a.updated_at),
     )
 
+  const days = [...new Set((data?.cancelled ?? []).map((a) => dateOf(a.slot_start)))]
+
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Cancelled by the Clinic</h1>
-        <p className="text-muted-foreground">Call these Patients and rebook them.</p>
-      </div>
+      <PageHeader title="Cancelled by the clinic" subtitle="Call these patients and offer a new time." />
 
       <FormError message={error} />
-      {!data && !error && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
-      )}
+      {!data && !error && <Loading />}
 
-      {data && data.cancelled.length === 0 && (
-        <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">The Clinic has not cancelled any appointments.</p>
-      )}
-      {data && data.cancelled.length > 0 && (
-        <ul className="divide-y rounded-lg border bg-card">
-          {data.cancelled.map((a) => {
-            const again = rebooked(a)
-            return (
-              <li key={a.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="font-medium">{a.patient_name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    Was: {a.doctor_name} · {formatLongDate(a.slot_start)} at {formatTime(a.slot_start)}
-                  </p>
-                  {a.patient_phone && (
-                    <a className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground" href={`tel:${a.patient_phone}`}>
-                      <Phone className="size-3" /> {formatPhone(a.patient_phone)}
-                    </a>
-                  )}
-                </div>
-                {again ? (
-                  <span className="flex items-center gap-1 text-sm text-primary">
-                    <CheckCircle2 className="size-4" /> Rebooked for {formatLongDate(again.slot_start)} at {formatTime(again.slot_start)}
-                  </span>
-                ) : (
-                  <Button size="sm" asChild>
-                    <Link to={`${receptionPaths.calendar}?rebook=${a.id}`}>Rebook</Link>
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      {data?.cancelled.length === 0 && <Empty>The clinic has not cancelled any appointments.</Empty>}
+      {days.map((day) => {
+        const list = data!.cancelled.filter((a) => dateOf(a.slot_start) === day)
+        const left = list.filter((a) => !rebooked(a))
+        const doctors = [...new Set(left.map((a) => a.doctor_name))]
+        return (
+          <Panel
+            key={day}
+            title={formatLongDate(day)}
+            aside={left.length === 0 ? 'All rebooked' : `${doctors.length === 1 ? `${doctors[0]}: ` : ''}${left.length} to rebook`}
+          >
+            <ul className="divide-y">
+              {list.map((a) => {
+                const again = rebooked(a)
+                return (
+                  <PersonRow key={a.id} name={a.patient_name} detail={`Was ${formatTime(a.slot_start)} with ${a.doctor_name}`}>
+                    {a.patient_phone && (
+                      <a
+                        className="inline-flex min-h-11 items-center gap-1.5 font-semibold whitespace-nowrap text-primary tabular-nums hover:underline"
+                        href={`tel:${a.patient_phone}`}
+                      >
+                        <Phone className="size-3.5" /> {formatPhone(a.patient_phone)}
+                      </a>
+                    )}
+                    {again ? (
+                      <span className="flex items-center gap-1.5 text-sm text-primary">
+                        <CheckCircle2 className="size-4 shrink-0" /> Rebooked for {formatShortDay(again.slot_start)}, {formatTime(again.slot_start)}
+                      </span>
+                    ) : (
+                      <Button asChild>
+                        <Link to={`${receptionPaths.calendar}?rebook=${a.id}`}>Rebook</Link>
+                      </Button>
+                    )}
+                  </PersonRow>
+                )
+              })}
+            </ul>
+          </Panel>
+        )
+      })}
     </section>
   )
 }

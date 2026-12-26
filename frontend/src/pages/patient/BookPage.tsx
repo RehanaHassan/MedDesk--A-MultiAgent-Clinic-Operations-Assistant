@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowLeft, CheckCircle2, Loader2, Stethoscope } from 'lucide-react'
+import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 
 import { roleHome } from '@/auth/roles'
 import { FormError } from '@/components/AuthLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Avatar, Empty, Loading, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { api, errorCode, errorMessage } from '@/lib/api'
 import {
   dateOf,
+  formatDay,
   formatLongDate,
   formatShortDay,
   formatTime,
@@ -56,7 +58,7 @@ export function BookPage() {
   const [doctor, setDoctor] = useState<Doctor | null>(null)
   const [slots, setSlots] = useState<{ doctorId: number; version: number; list: Slot[] } | null>(null)
   const [slotsVersion, setSlotsVersion] = useState(0)
-  const [day, setDay] = useState<string | null>(null)
+  const [chosenDay, setDay] = useState<string | null>(null)
   const [slot, setSlot] = useState<Slot | null>(null)
 
   const [confirming, setConfirming] = useState(false)
@@ -109,7 +111,11 @@ export function BookPage() {
   }, [slots, slotsReady])
   const days = clinic ? nextDays(clinic.today, clinic.booking_window_days + 1) : []
 
-  const chooseDoctor = (d: Doctor) => {
+  // The chosen day, or the first with a free time.
+  const day = chosenDay && byDay.has(chosenDay) ? chosenDay : (days.find((d) => byDay.has(d)) ?? null)
+  const times = day ? (byDay.get(day) ?? []) : []
+
+  const chooseDoctor = (d: Doctor | null) => {
     setDoctor(d)
     setDay(null)
     setSlot(null)
@@ -145,8 +151,8 @@ export function BookPage() {
 
   if (done) {
     return (
-      <section className="mx-auto max-w-md space-y-6">
-        <div className="space-y-4 rounded-lg border bg-card p-6 text-center">
+      <section className="max-w-md space-y-6 max-lg:mx-auto">
+        <div className="space-y-4 rounded-2xl border bg-card p-6 text-center">
           <CheckCircle2 className="mx-auto size-10 text-primary" />
           <h1 className="text-xl font-semibold">{moving ? 'Appointment moved' : 'Appointment booked'}</h1>
           <p>
@@ -171,108 +177,122 @@ export function BookPage() {
   }
 
   return (
-    <section className="space-y-6">
-      <div className="space-y-1">
-        <Link to={roleHome.Patient} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> My appointments
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{moving ? 'Reschedule appointment' : 'Book an appointment'}</h1>
-        {moving && (
-          <p className="text-muted-foreground">
-            Now: {moving.doctor_name}, {formatLongDate(moving.slot_start)} at {formatTime(moving.slot_start)}. Choose a new time.
-          </p>
-        )}
-      </div>
+    <section className="max-w-3xl space-y-6">
+      <PageHeader
+        title={moving ? 'Move your visit' : 'Book a visit'}
+        subtitle={moving && `Now ${formatDay(moving.slot_start)} at ${formatTime(moving.slot_start)}. Choose a new time.`}
+        action={
+          moving && (
+            <Button variant="outline" asChild>
+              <Link to={roleHome.Patient}>
+                <ArrowLeft /> My appointments
+              </Link>
+            </Button>
+          )
+        }
+      />
 
       <FormError message={loadError} />
-      {(!clinic || !doctors) && !loadError && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
+      {(!clinic || !doctors) && !loadError && <Loading />}
+
+      {clinic && doctors && !doctor && (
+        <Step title="Choose a doctor">
+          {doctors.length === 0 ? (
+            <Empty>No doctors are taking appointments right now.</Empty>
+          ) : (
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {doctors.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => chooseDoctor(d)}
+                  className="rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/60 hover:bg-accent"
+                >
+                  <DoctorLine doctor={d} />
+                </button>
+              ))}
+            </div>
+          )}
+        </Step>
       )}
 
-      {clinic && doctors && (
+      {clinic && doctor && (
         <>
-          {/* 1. Doctor */}
-          <Step number={1} title="Choose a Doctor">
-            {moving ? (
-              <DoctorCard doctor={doctor!} selected />
-            ) : doctors.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No Doctors are taking appointments right now.</p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {doctors.map((d) => (
-                  <DoctorCard key={d.id} doctor={d} selected={doctor?.id === d.id} onClick={() => chooseDoctor(d)} />
-                ))}
-              </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
+            <DoctorLine doctor={doctor} />
+            {!moving && (
+              <Button variant="ghost" className="text-primary" aria-label="Change doctor" onClick={() => chooseDoctor(null)}>
+                Change
+              </Button>
             )}
-          </Step>
+          </div>
 
-          {/* 2. Day */}
-          {doctor && (
-            <Step number={2} title="Choose a day">
-              {!slotsReady ? (
-                <p className="text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 inline size-4 animate-spin" /> Finding free times…
-                </p>
-              ) : (
-                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
+          {!slotsReady ? (
+            !loadError && <Loading>Finding free times…</Loading>
+          ) : !day ? (
+            <Empty>No free times in the next {clinic.booking_window_days} days.</Empty>
+          ) : (
+            <>
+              <Step title="Day">
+                <div className="-mx-1 flex gap-2 overflow-x-auto p-1">
                   {days.map((d) => {
                     const free = byDay.get(d)?.length ?? 0
+                    const [weekday, ...date] = formatShortDay(d).replace(',', '').split(' ')
                     return (
                       <button
                         key={d}
                         type="button"
                         disabled={free === 0}
                         aria-pressed={day === d}
+                        aria-label={`${formatDay(d)}, ${free ? `${free} free times` : 'no free times'}`}
                         onClick={() => chooseDay(d)}
                         className={cn(
-                          'flex min-w-20 shrink-0 flex-col items-center rounded-lg border px-3 py-2 text-sm transition-colors',
-                          'disabled:cursor-not-allowed disabled:opacity-40',
-                          day === d ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary/50',
+                          'flex min-h-16 min-w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-xl border border-input px-2 text-sm font-semibold transition-colors',
+                          'disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground',
+                          day === d ? 'border-primary bg-primary text-primary-foreground' : 'bg-card enabled:hover:bg-accent',
                         )}
                       >
-                        <span className="font-medium">{d === clinic.today ? 'Today' : formatShortDay(d).split(' ')[0]}</span>
-                        <span>{formatShortDay(d).split(' ').slice(1).join(' ')}</span>
-                        <span className={cn('text-xs', day === d ? 'text-primary-foreground/80' : 'text-muted-foreground')}>
-                          {free ? `${free} free` : 'No times'}
-                        </span>
+                        <span>{d === clinic.today ? 'Today' : weekday}</span>
+                        <span>{date.join(' ')}</span>
                       </button>
                     )
                   })}
                 </div>
-              )}
-              {slotsReady && byDay.size === 0 && (
-                <p className="text-sm text-muted-foreground">No free times in the next {clinic.booking_window_days} days.</p>
-              )}
-            </Step>
-          )}
+              </Step>
 
-          {/* 3. Slot */}
-          {doctor && day && slotsReady && (
-            <Step number={3} title={`Choose a time on ${formatLongDate(day)}`}>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-                {(byDay.get(day) ?? []).map((s) => (
-                  <button
-                    key={s.start}
-                    type="button"
-                    aria-pressed={slot?.start === s.start}
-                    onClick={() => (setSlot(s), setError(null))}
-                    className={cn(
-                      'rounded-md border px-2 py-2 text-sm transition-colors',
-                      slot?.start === s.start ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary/50',
-                    )}
-                  >
-                    {formatTime(s.start)}
-                  </button>
-                ))}
-              </div>
-            </Step>
+              {PARTS.map(({ title, from, to }) => {
+                const part = times.filter((s) => s.start.slice(11, 13) >= from && s.start.slice(11, 13) < to)
+                if (part.length === 0) return null
+                return (
+                  <Step key={title} title={title}>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                      {part.map((s) => (
+                        <button
+                          key={s.start}
+                          type="button"
+                          aria-pressed={slot?.start === s.start}
+                          onClick={() => (setSlot(s), setError(null))}
+                          className={cn(
+                            'min-h-12 rounded-xl border text-[0.9375rem] font-semibold transition-colors',
+                            slot?.start === s.start
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-input bg-card hover:bg-accent',
+                          )}
+                        >
+                          {formatTime(s.start)}
+                        </button>
+                      ))}
+                    </div>
+                  </Step>
+                )
+              })}
+            </>
           )}
 
           <FormError message={error} />
 
-          <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+          <div className="sticky bottom-(--bottom-bar) -mx-4 -mb-4 space-y-2.5 border-t bg-card px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:space-y-0 lg:static lg:mx-0 lg:mb-0 lg:rounded-xl lg:border">
+            <p className="font-semibold">{slot ? `${formatDay(slot.start)} at ${formatTime(slot.start)}` : 'Choose a time'}</p>
             <Button className="w-full sm:w-auto" disabled={!slot} onClick={() => setConfirming(true)}>
               {moving ? 'Review new time' : 'Review booking'}
             </Button>
@@ -308,37 +328,29 @@ export function BookPage() {
   )
 }
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+const PARTS = [
+  { title: 'Morning times', from: '00', to: '12' },
+  { title: 'Afternoon times', from: '12', to: '17' },
+  { title: 'Evening times', from: '17', to: '24' },
+]
+
+function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-3">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-sm text-primary">{number}</span>
-        {title}
-      </h2>
+    <section className="space-y-2.5">
+      <h2 className="font-semibold">{title}</h2>
       {children}
-    </div>
+    </section>
   )
 }
 
-function DoctorCard({ doctor, selected, onClick }: { doctor: Doctor; selected?: boolean; onClick?: () => void }) {
+function DoctorLine({ doctor }: { doctor: Doctor }) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      disabled={!onClick}
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors disabled:cursor-default',
-        selected ? 'border-primary ring-2 ring-primary/20' : 'hover:border-primary/50',
-      )}
-    >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Stethoscope className="size-4" />
-      </span>
+    <span className="flex min-w-0 items-center gap-3">
+      <Avatar name={doctor.name} className="size-11 text-sm" />
       <span>
-        <span className="block font-medium">{doctor.name}</span>
+        <span className="block font-semibold">{doctor.name}</span>
         <span className="block text-sm text-muted-foreground">{doctor.specialty}</span>
       </span>
-    </button>
+    </span>
   )
 }

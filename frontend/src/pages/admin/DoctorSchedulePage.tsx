@@ -5,6 +5,7 @@ import { ChevronLeft, Loader2 } from 'lucide-react'
 import { roleHome } from '@/auth/roles'
 import { FormError } from '@/components/AuthLayout'
 import { ScheduleEditor } from '@/components/ScheduleEditor'
+import { Loading, Notice, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { api, errorMessage } from '@/lib/api'
 import { fromDraft, scheduleProblem, toDraft, type AdminDoctor, type DraftBlock, type ScheduleBlock } from '@/lib/staff'
@@ -58,31 +59,25 @@ export function DoctorSchedulePage() {
   }
 
   return (
-    <section className="max-w-3xl space-y-6">
-      <Link to={`${roleHome.Admin}/doctors`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="size-4" /> Doctors
-      </Link>
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Weekly Schedule{doctor && `: ${doctor.name}`}</h1>
-        <p className="text-muted-foreground">
-          The hours Patients can book, in 15-minute Slots. Changes apply at once; appointments already booked are kept.
-        </p>
-      </div>
+    <section className="max-w-4xl space-y-6">
+      <PageHeader
+        title={doctor ? `${doctor.name}'s Weekly Schedule` : 'Weekly Schedule'}
+        subtitle="The hours patients can book, in 15-minute Slots. Changes apply at once; appointments already booked are kept."
+        action={
+          <Button variant="outline" asChild>
+            <Link to={`${roleHome.Admin}/doctors`}>
+              <ChevronLeft /> Doctors
+            </Link>
+          </Button>
+        }
+      />
       <FormError message={loadError} />
-      {!blocks && !loadError && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
-      )}
+      {!blocks && !loadError && <Loading />}
       {blocks && (
         <>
           <ScheduleEditor blocks={blocks} onChange={change} disabled={busy || doctor?.active === false} />
           <FormError message={error} />
-          {saved && (
-            <p role="status" className="text-sm text-primary">
-              Saved. Patients see the new hours now.
-            </p>
-          )}
+          {saved && <Notice>Saved. Patients see the new hours now.</Notice>}
           <Button onClick={() => void save()} disabled={busy || doctor?.active === false}>
             {busy && <Loader2 className="animate-spin" />}
             Save Weekly Schedule

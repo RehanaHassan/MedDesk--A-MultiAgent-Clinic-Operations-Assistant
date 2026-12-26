@@ -48,7 +48,7 @@ export function PatientPicker({ selected, onSelect, allowWalkIn = true }: Props)
 
   if (selected) {
     return (
-      <div className="flex items-start justify-between gap-3 rounded-lg border bg-muted/40 p-3">
+      <div className="flex items-start justify-between gap-3 rounded-xl border bg-muted/40 p-3">
         <PatientLine patient={selected} />
         <Button variant="ghost" size="sm" onClick={() => onSelect(null)}>
           Change
@@ -74,11 +74,11 @@ export function PatientPicker({ selected, onSelect, allowWalkIn = true }: Props)
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+        <Search className="absolute top-3.5 left-3 size-4 text-muted-foreground" />
         <Input
           aria-label="Search Patients"
           placeholder="Name, mobile number or CNIC"
-          className="pl-8"
+          className="pl-9"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -91,13 +91,13 @@ export function PatientPicker({ selected, onSelect, allowWalkIn = true }: Props)
       )}
       {list && list.length === 0 && <p className="text-sm text-muted-foreground">No Patient matches “{term}”.</p>}
       {list && list.length > 0 && (
-        <ul className="max-h-60 divide-y overflow-y-auto rounded-lg border" aria-label="Matching Patients">
+        <ul className="max-h-60 divide-y overflow-y-auto rounded-xl border bg-card" aria-label="Matching Patients">
           {list.map((patient) => (
             <li key={patient.id}>
               <button
                 type="button"
                 onClick={() => onSelect(patient)}
-                className="w-full px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="w-full px-3 py-2.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <PatientLine patient={patient} />
               </button>
@@ -106,7 +106,7 @@ export function PatientPicker({ selected, onSelect, allowWalkIn = true }: Props)
         </ul>
       )}
       {allowWalkIn && (
-        <Button variant="outline" size="sm" onClick={() => setRegistering(true)}>
+        <Button variant="outline" onClick={() => setRegistering(true)}>
           <UserPlus /> Register a Walk-in Patient
         </Button>
       )}
@@ -163,7 +163,7 @@ function WalkInForm({
   }
 
   return (
-    <form className="space-y-3 rounded-lg border p-3" onSubmit={submit} noValidate>
+    <form className="space-y-3 rounded-xl border bg-card p-4" onSubmit={submit} noValidate>
       <div>
         <h3 className="font-medium">Register a Walk-in Patient</h3>
         <p className="text-sm text-muted-foreground">No email or sign-in needed.</p>

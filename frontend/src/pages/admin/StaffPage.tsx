@@ -4,6 +4,7 @@ import { Loader2, UserPlus } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { DeactivateDialog } from '@/components/DeactivateDialog'
+import { Avatar, Loading, Notice, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -35,23 +36,19 @@ export function StaffPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Staff</h1>
-          <p className="text-muted-foreground">Who can sign in to MediAssist for the Clinic.</p>
-        </div>
-        {!adding && (
-          <Button onClick={() => (setAdding(true), setNotice(null))}>
-            <UserPlus /> Add Staff member
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Staff"
+        subtitle="Who can sign in to MediAssist for the clinic."
+        action={
+          !adding && (
+            <Button onClick={() => (setAdding(true), setNotice(null))}>
+              <UserPlus /> Add staff member
+            </Button>
+          )
+        }
+      />
 
-      {notice && (
-        <p role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
-          {notice}
-        </p>
-      )}
+      <Notice>{notice}</Notice>
       <FormError message={error} />
 
       {adding && (
@@ -68,16 +65,15 @@ export function StaffPage() {
       )}
 
       {!staff && !error && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
+        <Loading />
       )}
       {staff && (
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className="divide-y rounded-xl border bg-card">
           {staff.map((member) => (
-            <li key={member.id} className={cn('flex flex-col gap-2 p-4 sm:flex-row sm:items-center', !member.active && 'opacity-60')}>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">
+            <li key={member.id} className={cn('flex flex-wrap items-center gap-x-3.5 gap-y-3 p-4 sm:px-5', !member.active && 'opacity-60')}>
+              <Avatar name={member.name || member.email || '?'} />
+              <div className="min-w-0 flex-1 basis-52">
+                <p className="font-semibold">
                   {member.name || member.email}
                   {!member.active && (
                     <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Deactivated</span>
@@ -91,12 +87,12 @@ export function StaffPage() {
               </div>
               <div className="flex gap-2">
                 {member.doctor_id && member.active && (
-                  <Button variant="outline" size="sm" asChild>
+                  <Button variant="outline" asChild>
                     <Link to={doctorSchedulePath(member.doctor_id)}>Weekly Schedule</Link>
                   </Button>
                 )}
                 {member.active && member.role !== 'Admin' && (
-                  <Button variant="outline" size="sm" onClick={() => (setNotice(null), setTarget(member))}>
+                  <Button variant="outline" onClick={() => (setNotice(null), setTarget(member))}>
                     Deactivate
                   </Button>
                 )}
@@ -161,7 +157,7 @@ function NewStaffForm({ onCreated, onCancel }: { onCreated: (member: StaffMember
   }
 
   return (
-    <form className="max-w-lg space-y-4 rounded-lg border bg-card p-4 sm:p-6" onSubmit={submit} noValidate>
+    <form className="max-w-lg space-y-4 rounded-xl border bg-card p-4 sm:p-6" onSubmit={submit} noValidate>
       <h2 className="font-semibold">New Staff member</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

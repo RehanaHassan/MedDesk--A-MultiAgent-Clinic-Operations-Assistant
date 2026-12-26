@@ -2,10 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { sendPasswordResetEmail } from 'firebase/auth'
 
-import { AuthLayout, FormError } from '@/components/AuthLayout'
+import { AuthField, AuthLayout, FormError } from '@/components/AuthLayout'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { auth, authErrorMessage } from '@/lib/firebase'
 
 /** Firebase's password-reset email. Staff use it to replace the password an Admin gave them. */
@@ -42,18 +40,15 @@ export function ForgotPasswordPage() {
         <>
           <FormError message={error} />
           <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
+            <AuthField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <Button type="submit" className="w-full" disabled={busy}>
               Send reset link
             </Button>
           </form>
         </>
       )}
-      <p className="text-center text-sm">
-        <Link to="/sign-in" className="text-primary underline-offset-4 hover:underline">
+      <p className="text-[0.9375rem]">
+        <Link to="/sign-in" className="font-medium text-primary underline underline-offset-4">
           Back to sign in
         </Link>
       </p>

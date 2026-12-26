@@ -27,14 +27,14 @@ export function ScheduleEditor({
   }
 
   return (
-    <div className="divide-y rounded-lg border">
+    <div className="divide-y rounded-xl border bg-card">
       {WEEKDAYS.map((day, weekday) => {
         const dayBlocks = blocks.filter((b) => b.weekday === weekday)
         return (
           <div key={day} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start">
-            <p className="w-28 shrink-0 pt-1.5 text-sm font-medium">{day}</p>
+            <p className="w-28 shrink-0 pt-3 text-sm font-medium">{day}</p>
             <div className="flex flex-1 flex-col gap-2">
-              {dayBlocks.length === 0 && <p className="pt-1.5 text-sm text-muted-foreground">Day off</p>}
+              {dayBlocks.length === 0 && <p className="pt-3 text-sm text-muted-foreground">Day off</p>}
               {dayBlocks.map((b) => (
                 <div key={b.key} className="flex items-center gap-2">
                   <Input

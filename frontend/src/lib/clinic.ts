@@ -54,6 +54,8 @@ const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digi
 
 /** "Monday 21 December 2026" */
 export const formatLongDate = (iso: string) => longDate.format(wall(iso))
+/** "Monday, 21 December" */
+export const formatDay = (iso: string) => formatLongDate(iso).replace(/ \d{4}$/, '')
 /** "Mon 21 Dec" */
 export const formatShortDay = (iso: string) => shortDay.format(wall(iso))
 /** "9:00 AM" */
