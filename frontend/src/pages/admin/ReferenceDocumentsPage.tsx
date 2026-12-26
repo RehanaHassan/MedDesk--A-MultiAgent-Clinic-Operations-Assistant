@@ -3,6 +3,7 @@ import { ExternalLink, FileText, Loader2, Trash2, Upload } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Loading, Notice, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -78,18 +79,12 @@ export function ReferenceDocumentsPage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Reference documents</h1>
-        <p className="text-muted-foreground">
-          The trusted documents MediAssist answers information questions from, and cites. Visit notes are never added here.
-        </p>
-      </div>
+      <PageHeader
+        title="Reference documents"
+        subtitle="The trusted documents MediAssist answers information questions from, and cites. Visit notes are never added here."
+      />
 
-      {notice && (
-        <p role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
-          {notice}
-        </p>
-      )}
+      <Notice>{notice}</Notice>
       <FormError message={loadError} />
 
       <UploadDocumentForm
@@ -105,20 +100,18 @@ export function ReferenceDocumentsPage() {
       <div className="space-y-3">
         <h2 className="font-semibold">Documents{documents ? ` (${documents.length})` : ''}</h2>
         {!documents && !loadError && (
-          <p className="text-sm text-muted-foreground">
-            <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-          </p>
+          <Loading />
         )}
         {documents?.length === 0 && (
           <p className="text-sm text-muted-foreground">No Reference Documents yet. Upload one above.</p>
         )}
         {documents && documents.length > 0 && (
-          <ul className="divide-y rounded-lg border bg-card">
+          <ul className="divide-y rounded-xl border bg-card">
             {documents.map((doc) => (
-              <li key={doc.id} className="flex items-center gap-3 p-4">
+              <li key={doc.id} className="flex items-center gap-3.5 p-4 sm:px-5">
                 <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{doc.title}</p>
+                  <p className="font-semibold">{doc.title}</p>
                   <p className="text-sm text-muted-foreground">
                     <a
                       href={doc.source_url}
@@ -224,7 +217,7 @@ function UploadDocumentForm({
   const message = (key: string) => errors[key] && <p className="text-sm text-destructive">{errors[key]}</p>
 
   return (
-    <form className="space-y-4 rounded-lg border bg-card p-4 sm:p-6" onSubmit={submit} noValidate>
+    <form className="space-y-4 rounded-xl border bg-card p-4 sm:p-6" onSubmit={submit} noValidate>
       <h2 className="font-semibold">Upload a document</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

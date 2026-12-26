@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CalendarOff, Loader2, Trash2 } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Avatar, Loading, Notice, PageHeader } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,6 +11,7 @@ import { Select } from '@/components/ui/select'
 import { api, errorMessage, fieldErrors } from '@/lib/api'
 import { formatLongDate, formatShortDay, formatTime, type Clinic } from '@/lib/clinic'
 import type { AdminDoctor, Impact } from '@/lib/staff'
+import { cn } from '@/lib/utils'
 
 /** GET /leave entry. Dates are clinic dates, inclusive. */
 type Leave = {
@@ -98,16 +100,9 @@ export function LeavePage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Leave and holidays</h1>
-        <p className="text-muted-foreground">Nobody can book a Doctor on days they are away.</p>
-      </div>
+      <PageHeader title="Leave and holidays" subtitle="Nobody can book a doctor on days they are away." />
 
-      {notice && (
-        <p role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
-          {notice}
-        </p>
-      )}
+      <Notice>{notice}</Notice>
       <FormError message={loadError} />
 
       <AddLeaveForm
@@ -129,17 +124,16 @@ export function LeavePage() {
           </label>
         </div>
         {!leave && !loadError && (
-          <p className="text-sm text-muted-foreground">
-            <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-          </p>
+          <Loading />
         )}
         {leave?.length === 0 && <p className="text-sm text-muted-foreground">No Leave planned.</p>}
         {leave && leave.length > 0 && (
-          <ul className="divide-y rounded-lg border bg-card">
+          <ul className="divide-y rounded-xl border bg-card">
             {leave.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 p-4">
+              <li key={item.id} className="flex items-center gap-3.5 p-4 sm:px-5">
+                <Avatar name={item.doctor_name ?? 'All Doctors'} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">
+                  <p className="font-semibold">
                     {item.clinic_wide ? 'Clinic holiday (all Doctors)' : item.doctor_name}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -200,12 +194,21 @@ function AddLeaveForm({
   const [impact, setImpact] = useState<Impact | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
-  const set = (key: keyof LeaveForm) => (event: { target: { value: string } }) =>
+  // The review was of the old answers, so any change closes it.
+  const set = (key: keyof LeaveForm) => (event: { target: { value: string } }) => {
+    setImpact(null)
     setForm((f) => {
       const next = { ...f, [key]: event.target.value }
       if (key === 'start_date' && (!f.end_date || f.end_date < next.start_date)) next.end_date = next.start_date
       return next
     })
+  }
+
+  // Bring the review to whoever is reading: it opens below the button they pressed.
+  const reviewRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (impact) reviewRef.current?.focus()
+  }, [impact])
 
   const failed = (err: unknown, show: (message: string) => void) => {
     const byField = fieldErrors(err)
@@ -262,11 +265,12 @@ function AddLeaveForm({
   const message = (key: keyof LeaveForm) => errors[key] && <p className="text-sm text-destructive">{errors[key]}</p>
   const count = impact?.count ?? 0
   const clinicWide = form.doctor_id === ALL_DOCTORS
+  const oneDay = form.start_date === form.end_date
 
   return (
-    <form className="space-y-4 rounded-lg border bg-card p-4 sm:p-6" onSubmit={review} noValidate>
+    <form className="space-y-4 rounded-xl border bg-card p-4 sm:p-6" onSubmit={review} noValidate>
       <h2 className="font-semibold">Add Leave</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
           <Label htmlFor="leave-doctor">Who</Label>
           <Select id="leave-doctor" value={form.doctor_id} onChange={set('doctor_id')} {...invalid('doctor_id')}>
@@ -297,51 +301,56 @@ function AddLeaveForm({
           <Input id="leave-reason" maxLength={200} placeholder="Conference" value={form.reason} onChange={set('reason')} {...invalid('reason')} />
           {message('reason')}
         </div>
-      </div>
+      </fieldset>
       <FormError message={error} />
-      <Button type="submit" disabled={busy}>
-        {busy && !impact ? <Loader2 className="animate-spin" /> : <CalendarOff />}
-        Review and add
-      </Button>
+      {!impact && (
+        <Button type="submit" disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : <CalendarOff />}
+          Review and add
+        </Button>
+      )}
 
-      <ConfirmDialog
-        open={impact !== null}
-        title={clinicWide ? 'Add this clinic holiday?' : 'Add this Leave?'}
-        confirmLabel={count ? `Add Leave and cancel ${count}` : 'Add Leave'}
-        cancelLabel="Go back"
-        destructive={count > 0}
-        busy={busy}
-        wide={count > 0}
-        onConfirm={() => void save()}
-        onCancel={() => setImpact(null)}
-      >
-        <p>
-          {clinicWide ? 'All Doctors' : doctors.find((d) => String(d.id) === form.doctor_id)?.name},{' '}
-          {form.start_date && dates({ start_date: form.start_date, end_date: form.end_date || form.start_date })}. Nobody can book
-          {clinicWide ? ' the Clinic' : ' them'} on these days.
-        </p>
-        {count === 0 && <p>No Booked appointments are affected.</p>}
-        {count > 0 && (
-          <div className="space-y-2">
-            <p className="font-medium text-destructive">
-              This cancels {count} Booked appointment{count === 1 ? '' : 's'}:
+      {impact && (
+        <section
+          ref={reviewRef}
+          tabIndex={-1}
+          aria-labelledby="leave-review"
+          className={cn('space-y-3.5 rounded-xl border p-4 outline-none sm:p-5', count ? 'border-[#efb4ad] bg-[#fff6f5]' : 'bg-accent')}
+        >
+          <div className="space-y-1">
+            <h3 id="leave-review" className={cn('text-lg font-semibold', count > 0 && 'text-[#96221a]')}>
+              {count ? `This cancels ${count} booked appointment${count === 1 ? '' : 's'}` : 'No booked appointments are affected'}
+            </h3>
+            <p>
+              {clinicWide ? 'All doctors' : doctors.find((d) => String(d.id) === form.doctor_id)?.name},{' '}
+              {dates({ start_date: form.start_date, end_date: form.end_date })}.
+              {count > 0 &&
+                ' Patients with an email are told, and the receptionist will see them on the rebook list. Nothing is rebooked automatically.'}
             </p>
-            <ul className="max-h-56 space-y-0.5 overflow-y-auto rounded-md border p-2 text-muted-foreground">
-              {impact!.appointments.map((a) => (
-                <li key={`${a.doctor_name}-${a.slot_start}`}>
-                  {formatLongDate(a.slot_start)} at {formatTime(a.slot_start)}
-                  {clinicWide && ` · ${a.doctor_name}`}
+          </div>
+          {count > 0 && (
+            <ul className="flex max-h-56 flex-wrap gap-2 overflow-y-auto">
+              {impact.appointments.map((a) => (
+                <li key={`${a.doctor_name}-${a.slot_start}`} className="rounded-lg border border-[#efcfcb] bg-card px-3.5 py-2 text-sm font-semibold">
+                  {!oneDay && `${formatShortDay(a.slot_start)}, `}
+                  {formatTime(a.slot_start)}
+                  {clinicWide && <span className="font-normal text-muted-foreground"> {a.doctor_name}</span>}
                 </li>
               ))}
             </ul>
-            <p className="text-muted-foreground">
-              They become Cancelled by the Clinic. Patients with an email are told, and the Receptionist sees them on the
-              "Cancelled by the Clinic" list to rebook. Nothing is rebooked automatically.
-            </p>
+          )}
+          <FormError message={saveError} />
+          <div className="flex flex-wrap gap-2.5">
+            <Button type="button" variant={count ? 'destructive' : 'default'} disabled={busy} onClick={() => void save()}>
+              {busy && <Loader2 className="animate-spin" />}
+              {count ? `Add leave and cancel ${count}` : 'Add leave'}
+            </Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setImpact(null)}>
+              Go back
+            </Button>
           </div>
-        )}
-        <FormError message={saveError} />
-      </ConfirmDialog>
+        </section>
+      )}
     </form>
   )
 }

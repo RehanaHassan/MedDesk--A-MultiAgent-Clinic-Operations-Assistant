@@ -4,6 +4,7 @@ import { Loader2, Plus } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { DeactivateDialog } from '@/components/DeactivateDialog'
+import { Avatar, Loading, Notice, PageHeader } from '@/components/page'
 import { ScheduleEditor } from '@/components/ScheduleEditor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,23 +42,19 @@ export function DoctorsPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Doctors</h1>
-          <p className="text-muted-foreground">Patients can book a Doctor in the hours of their Weekly Schedule.</p>
-        </div>
-        {!adding && (
-          <Button onClick={() => (setAdding(true), setNotice(null))}>
-            <Plus /> Add Doctor
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Doctors"
+        subtitle="Patients can book a doctor in the hours of their Weekly Schedule."
+        action={
+          !adding && (
+            <Button onClick={() => (setAdding(true), setNotice(null))}>
+              <Plus /> Add doctor
+            </Button>
+          )
+        }
+      />
 
-      {notice && (
-        <p role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
-          {notice}
-        </p>
-      )}
+      <Notice>{notice}</Notice>
       <FormError message={error} />
 
       {adding && (
@@ -74,15 +71,13 @@ export function DoctorsPage() {
       )}
 
       {!doctors && !error && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
+        <Loading />
       )}
       {doctors?.length === 0 && <p className="text-muted-foreground">No Doctors yet.</p>}
       {doctors && doctors.length > 0 && (
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className="divide-y rounded-xl border bg-card">
           {doctors.map((doctor) => (
-            <li key={doctor.id} className={cn('p-4', !doctor.active && 'opacity-60')}>
+            <li key={doctor.id} className={cn('p-4 sm:px-5', !doctor.active && 'opacity-60')}>
               {editing === doctor.id ? (
                 <EditDoctorForm
                   doctor={doctor}
@@ -93,9 +88,10 @@ export function DoctorsPage() {
                   }}
                 />
               ) : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
+                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3">
+                  <Avatar name={doctor.name} />
+                  <div className="min-w-0 flex-1 basis-52">
+                    <p className="font-semibold">
                       {doctor.name}
                       {!doctor.active && (
                         <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">Deactivated</span>
@@ -106,13 +102,13 @@ export function DoctorsPage() {
                   </div>
                   {doctor.active && (
                     <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" asChild>
+                      <Button variant="outline" asChild>
                         <Link to={doctorSchedulePath(doctor.id)}>Weekly Schedule</Link>
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => (setNotice(null), setEditing(doctor.id))}>
+                      <Button variant="outline" onClick={() => (setNotice(null), setEditing(doctor.id))}>
                         Edit
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => (setNotice(null), setTarget(doctor))}>
+                      <Button variant="outline" onClick={() => (setNotice(null), setTarget(doctor))}>
                         Deactivate
                       </Button>
                     </div>
@@ -189,7 +185,7 @@ function NewDoctorForm({ onCreated, onCancel }: { onCreated: (doctor: AdminDocto
   }
 
   return (
-    <form className="space-y-4 rounded-lg border bg-card p-4 sm:p-6" onSubmit={submit} noValidate>
+    <form className="space-y-4 rounded-xl border bg-card p-4 sm:p-6" onSubmit={submit} noValidate>
       <h2 className="font-semibold">New Doctor</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {field('name', 'Full name', { placeholder: 'Dr. …' })}

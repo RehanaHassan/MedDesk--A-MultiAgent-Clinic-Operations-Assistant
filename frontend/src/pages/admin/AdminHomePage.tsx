@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 
 import { useAuth } from '@/auth/AuthProvider'
 import { roleHome } from '@/auth/roles'
+import { PageHeader } from '@/components/page'
 
 const sections: { to: string; label: string; description: string; icon: LucideIcon }[] = [
   { to: 'doctors', label: 'Doctors', description: 'Add, edit or deactivate Doctors and set their Weekly Schedules.', icon: Stethoscope },
@@ -18,24 +19,23 @@ const sections: { to: string; label: string; description: string; icon: LucideIc
  * Appointments, Patients or Visit Notes. */
 export function AdminHomePage() {
   const { state } = useAuth()
-  const me = state.status === 'signedIn' ? state.me : null
+  const name = state.status === 'signedIn' ? state.me.name || state.me.email : ''
 
   return (
     <section className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">Signed in as {me?.name || me?.email || 'you'} · Admin</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Clinic administration</h1>
-      </div>
+      <PageHeader title="Clinic administration" subtitle={name && `Signed in as ${name}`} />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map(({ to, label, description, icon: Icon }) => (
           <li key={to}>
             <Link
               to={`${roleHome.Admin}/${to}`}
-              className="flex h-full gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/60 hover:bg-primary/5"
+              className="flex h-full gap-3.5 rounded-xl border bg-card p-5 transition-colors hover:border-primary/60 hover:bg-accent"
             >
-              <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                <Icon className="size-5" />
+              </span>
               <span className="space-y-1">
-                <span className="block font-medium">{label}</span>
+                <span className="block font-semibold">{label}</span>
                 <span className="block text-sm text-muted-foreground">{description}</span>
               </span>
             </Link>
