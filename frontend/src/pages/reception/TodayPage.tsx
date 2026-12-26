@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { CalendarPlus, Loader2, Phone } from 'lucide-react'
+import { CalendarPlus, Phone } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Loading, Notice, PageHeader, Panel, PersonRow } from '@/components/page'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
@@ -79,105 +80,114 @@ export function TodayPage() {
   }
 
   const shown = (appointments ?? []).filter((a) => doctorId === 'all' || String(a.doctor_id) === doctorId)
-  const counts = shown.reduce<Record<string, number>>((acc, a) => ({ ...acc, [a.status]: (acc[a.status] ?? 0) + 1 }), {})
+  const count = (status: Appointment['status']) => shown.filter((a) => a.status === status).length
+  const stats: [string, number][] = [
+    ['All appointments', shown.length],
+    ['Still booked', count('Booked')],
+    ['Completed', count('Completed')],
+    ['No-show', count('No-show')],
+  ]
+  if (count('Cancelled')) stats.push(['Cancelled', count('Cancelled')])
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Today's appointments</h1>
-          <p className="text-muted-foreground">{clinic ? formatLongDate(clinic.today) : ' '}</p>
-        </div>
-        <Button asChild>
-          <Link to={receptionPaths.calendar}>
-            <CalendarPlus /> Book an appointment
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title="Today's appointments"
+        subtitle={clinic ? formatLongDate(clinic.today) : '\u00a0'}
+        action={
+          <Button asChild>
+            <Link to={receptionPaths.calendar}>
+              <CalendarPlus /> Book an appointment
+            </Link>
+          </Button>
+        }
+      />
 
       <FormError message={loadError} />
-      {notice && (
-        <p role="status" className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
-          {notice}
-        </p>
-      )}
+      <Notice>{notice}</Notice>
       <FormError message={error} />
 
-      {!appointments && !loadError && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
-      )}
+      {!appointments && !loadError && <Loading />}
 
       {clinic && appointments && (
         <>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Select aria-label="Doctor" className="w-auto" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
-              <option value="all">All Doctors</option>
-              {doctors.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-            <span className="text-muted-foreground">
-              {shown.length} appointment{shown.length === 1 ? '' : 's'}
-              {Object.entries(counts).map(([status, n]) => ` · ${n} ${status}`)}
-            </span>
-          </div>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
+            {stats.map(([label, count]) => (
+              <div key={label} className="bg-card px-5 py-3.5">
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="text-3xl font-bold tabular-nums">{count}</dd>
+              </div>
+            ))}
+          </dl>
 
-          {shown.length === 0 ? (
-            <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">No appointments today.</p>
-          ) : (
-            <ul className="divide-y rounded-lg border bg-card">
-              {shown.map((a) => {
-                const changeable = canChange(a, clinic.now)
-                const slotPassed = !isBefore(clinic.now, a.slot_end)
-                return (
-                  <li key={a.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                    <div className="w-20 shrink-0 font-medium tabular-nums">{formatTime(a.slot_start)}</div>
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{a.patient_name}</span>
-                        <StatusBadge status={a.status} cancelledBy={a.cancelled_by} />
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {a.doctor_name} · {a.specialty}
-                        {a.patient_phone && (
-                          <a className="ml-2 inline-flex items-center gap-1 hover:text-foreground" href={`tel:${a.patient_phone}`}>
-                            <Phone className="size-3" /> {formatPhone(a.patient_phone)}
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                    {a.status === 'Booked' && (
-                      <div className="flex flex-wrap gap-2">
-                        {changeable && (
-                          <>
-                            <Button variant="outline" size="sm" asChild>
-                              <Link to={`${receptionPaths.calendar}?reschedule=${a.id}`}>Reschedule</Link>
+          <Panel
+            title={doctors.find((d) => String(d.id) === doctorId)?.name ?? 'All doctors'}
+            aside={
+              <Select aria-label="Show appointments for" className="text-foreground" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+                <option value="all">All doctors</option>
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </Select>
+            }
+          >
+            {shown.length === 0 ? (
+              <p className="p-6 text-center text-muted-foreground">No appointments today.</p>
+            ) : (
+              <ul className="divide-y">
+                {shown.map((a) => {
+                  const changeable = canChange(a, clinic.now)
+                  const slotPassed = !isBefore(clinic.now, a.slot_end)
+                  return (
+                    <PersonRow
+                      key={a.id}
+                      lead={formatTime(a.slot_start)}
+                      name={a.patient_name}
+                      detail={
+                        <>
+                          {a.doctor_name}
+                          {a.patient_phone && (
+                            <a className="ml-3 inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground" href={`tel:${a.patient_phone}`}>
+                              <Phone className="size-3" /> {formatPhone(a.patient_phone)}
+                            </a>
+                          )}
+                        </>
+                      }
+                    >
+                      <StatusBadge status={a.status} cancelledBy={a.cancelled_by} />
+                      {a.status === 'Booked' && (
+                        <div className="flex flex-wrap gap-2 max-sm:w-full">
+                          {changeable && (
+                            <>
+                              <Button variant="outline" asChild>
+                                <Link to={`${receptionPaths.calendar}?reschedule=${a.id}`}>Reschedule</Link>
+                              </Button>
+                              <Button variant="outline" onClick={() => (setNotice(null), setAction({ kind: 'cancel', appointment: a }))}>
+                                Cancel
+                              </Button>
+                            </>
+                          )}
+                          {/* Offered once the visit has started; it works when the Slot has passed. */}
+                          {!changeable && (
+                            <Button
+                              variant="outline"
+                              disabled={!slotPassed}
+                              title={slotPassed ? undefined : `Available after ${formatTime(a.slot_end)}, once the Slot has passed`}
+                              onClick={() => (setNotice(null), setAction({ kind: 'no-show', appointment: a }))}
+                            >
+                              Mark No-show
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => (setNotice(null), setAction({ kind: 'cancel', appointment: a }))}>
-                              Cancel
-                            </Button>
-                          </>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={!slotPassed}
-                          title={slotPassed ? undefined : `Available after ${formatTime(a.slot_end)}, once the Slot has passed`}
-                          onClick={() => (setNotice(null), setAction({ kind: 'no-show', appointment: a }))}
-                        >
-                          Mark No-show
-                        </Button>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+                          )}
+                        </div>
+                      )}
+                    </PersonRow>
+                  )
+                })}
+              </ul>
+            )}
+          </Panel>
         </>
       )}
 

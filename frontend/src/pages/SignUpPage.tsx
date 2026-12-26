@@ -60,14 +60,14 @@ export function SignUpPage() {
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
-        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+        <Button type="submit" className="w-full" disabled={busy}>
           Create account
         </Button>
       </form>
 
       <Button
         variant="outline"
-        size="lg"
+       
         className="w-full"
         disabled={busy}
         onClick={() => void run(() => signInWithPopup(auth!, new GoogleAuthProvider()))}

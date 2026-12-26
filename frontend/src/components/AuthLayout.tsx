@@ -3,7 +3,6 @@ import { Stethoscope } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
 
 /** The sign-in, sign-up and forgot-password pages: the form, and beside it on wide
  * screens what the Assistant does. */
@@ -41,7 +40,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 }
 
 /** A labelled field of an auth form. `aside` sits opposite the label. */
-export function AuthField({ label, aside, className, ...props }: ComponentProps<'input'> & { label: string; aside?: ReactNode }) {
+export function AuthField({ label, aside, ...props }: ComponentProps<'input'> & { label: string; aside?: ReactNode }) {
   const id = useId()
   return (
     <div className="space-y-2">
@@ -51,7 +50,7 @@ export function AuthField({ label, aside, className, ...props }: ComponentProps<
         </Label>
         {aside}
       </div>
-      <Input id={id} required className={cn('h-11 rounded-lg', className)} {...props} />
+      <Input id={id} required {...props} />
     </div>
   )
 }
@@ -59,7 +58,7 @@ export function AuthField({ label, aside, className, ...props }: ComponentProps<
 export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null
   return (
-    <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
       {message}
     </p>
   )

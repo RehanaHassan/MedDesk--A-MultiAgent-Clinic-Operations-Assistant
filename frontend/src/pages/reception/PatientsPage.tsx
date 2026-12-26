@@ -4,6 +4,7 @@ import { CalendarPlus, CheckCircle2, Loader2 } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { ContactFields } from '@/components/ContactFields'
+import { PageHeader } from '@/components/page'
 import { PatientPicker } from '@/components/PatientPicker'
 import { Button } from '@/components/ui/button'
 import { api, errorMessage, fieldErrors } from '@/lib/api'
@@ -15,11 +16,8 @@ export function PatientsPage() {
   const [patient, setPatient] = useState<Patient | null>(null)
 
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Patients</h1>
-        <p className="text-muted-foreground">Find a Patient to update their contact details or book for them.</p>
-      </div>
+    <section className="max-w-2xl space-y-6">
+      <PageHeader title="Patients" subtitle="Find a patient to update their contact details or book for them." />
       <PatientPicker selected={patient} onSelect={setPatient} />
       {patient && <EditContact key={patient.id} patient={patient} onSaved={setPatient} />}
     </section>
@@ -53,7 +51,7 @@ function EditContact({ patient, onSaved }: { patient: Patient; onSaved: (patient
   }
 
   return (
-    <div className="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+    <div className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">Contact details</h2>
@@ -65,7 +63,7 @@ function EditContact({ patient, onSaved }: { patient: Patient; onSaved: (patient
                 : 'Uses the app.'}
           </p>
         </div>
-        <Button variant="outline" size="sm" asChild>
+        <Button variant="outline" asChild>
           <Link to={`${receptionPaths.calendar}?patient=${patient.id}`}>
             <CalendarPlus /> Book for this Patient
           </Link>

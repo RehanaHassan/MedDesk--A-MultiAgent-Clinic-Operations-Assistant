@@ -1,10 +1,11 @@
 import { Suspense, useRef } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
-import { CalendarDays, FileText, Loader2, LogOut, Menu, MessageSquare, Plus, Stethoscope, UserRound, X } from 'lucide-react'
+import { CalendarDays, FileText, LogOut, Menu, MessageSquare, Plus, Stethoscope, UserRound, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 import { useAuth } from '@/auth/AuthProvider'
 import { needsProfile, patientProfilePath, roleHome, type Me, type Role } from '@/auth/roles'
+import { Avatar, Loading } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -109,13 +110,7 @@ export function Layout() {
         )}
       >
         <div className="mx-auto max-w-6xl">
-          <Suspense
-            fallback={
-              <p className="text-sm text-muted-foreground">
-                <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-              </p>
-            }
-          >
+          <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>
         </div>
@@ -158,26 +153,13 @@ function NavLinks({ role, onNavigate }: { role: Role; onNavigate?: () => void })
   )
 }
 
-function initials(name: string): string {
-  const words = name.replace(/^Dr\.?\s+/i, '').split(/\s+/)
-  return words
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join('')
-}
-
 /** Who is signed in, and the way out. */
 function Account({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const name = me.name || me.email || 'Signed in'
   return (
     <div className="mt-6 space-y-3 border-t px-3 pt-4">
       <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-primary"
-        >
-          {initials(name)}
-        </span>
+        <Avatar name={name} />
         <div className="min-w-0">
           <p className="truncate font-semibold" title={name}>
             {name}

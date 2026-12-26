@@ -41,7 +41,7 @@ export function ForgotPasswordPage() {
           <FormError message={error} />
           <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
             <AuthField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Button type="submit" size="lg" className="w-full" disabled={busy}>
+            <Button type="submit" className="w-full" disabled={busy}>
               Send reset link
             </Button>
           </form>

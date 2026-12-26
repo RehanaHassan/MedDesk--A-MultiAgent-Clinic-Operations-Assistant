@@ -54,14 +54,14 @@ export function SignInPage() {
             </Link>
           }
         />
-        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+        <Button type="submit" className="w-full" disabled={busy}>
           Sign in
         </Button>
       </form>
 
       <Button
         variant="outline"
-        size="lg"
+       
         className="w-full"
         disabled={busy}
         onClick={() => void run(() => signInWithPopup(auth!, new GoogleAuthProvider()))}

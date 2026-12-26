@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { roleHome } from '@/auth/roles'
 import { FormError } from '@/components/AuthLayout'
+import { Empty, Loading, PageHeader } from '@/components/page'
 import { PatientLine } from '@/components/PatientPicker'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
@@ -33,39 +34,39 @@ export function PatientHistoryPage() {
   const notes = history?.entries.filter((e) => e.visit_note).length ?? 0
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
-      <Button variant="ghost" size="sm" asChild>
-        <Link to={roleHome.Doctor}>
-          <ArrowLeft /> My day
-        </Link>
-      </Button>
+    <section className="space-y-6">
+      <PageHeader
+        title={history?.patient.name ?? 'Patient history'}
+        subtitle={
+          history && (
+            <>
+              <PatientLine patient={history.patient} className="text-base [&>span:first-child]:hidden" />
+              {history.entries.length} appointment{history.entries.length === 1 ? '' : 's'}, {notes} visit note{notes === 1 ? '' : 's'}
+            </>
+          )
+        }
+        action={
+          <Button variant="outline" asChild>
+            <Link to={roleHome.Doctor}>
+              <ArrowLeft /> Back to my day
+            </Link>
+          </Button>
+        }
+      />
 
       <FormError message={error} />
-      {!history && !error && (
-        <p className="text-sm text-muted-foreground">
-          <Loader2 className="mr-2 inline size-4 animate-spin" /> Loading…
-        </p>
-      )}
+      {!history && !error && <Loading />}
 
       {history && (
         <>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{history.patient.name}</h1>
-            <PatientLine patient={history.patient} className="[&>span:first-child]:hidden" />
-            <p className="text-sm text-muted-foreground">
-              {history.entries.length} appointment{history.entries.length === 1 ? '' : 's'} · {notes} Visit Note
-              {notes === 1 ? '' : 's'}
-            </p>
-          </div>
-
           {history.entries.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No appointments yet.</p>
+            <Empty>No appointments yet.</Empty>
           ) : (
             <ol className="space-y-3">
               {history.entries.map(({ appointment: a, visit_note: note }) => (
-                <li key={a.id} className="space-y-3 rounded-lg border bg-card p-4">
+                <li key={a.id} className="space-y-3 rounded-xl border bg-card p-4 sm:px-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">
+                    <span className="font-semibold">
                       {formatLongDate(a.slot_start)} · {formatTime(a.slot_start)}
                     </span>
                     <StatusBadge status={a.status} cancelledBy={a.cancelled_by} />
