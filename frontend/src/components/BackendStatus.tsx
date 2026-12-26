@@ -1,50 +1,41 @@
 import { useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { api, type Health } from '@/lib/api'
 
-type State = { kind: 'loading' } | { kind: 'ok'; health: Health } | { kind: 'error'; message: string }
+const reachable = () =>
+  api.get<Health>('/health').then(
+    () => true,
+    () => false,
+  )
 
-async function fetchHealth(): Promise<State> {
-  try {
-    return { kind: 'ok', health: await api.get<Health>('/health') }
-  } catch (error) {
-    return { kind: 'error', message: error instanceof Error ? error.message : String(error) }
-  }
-}
-
-/** Whether the frontend can reach the backend's /health endpoint. */
+/** Checks the backend's /health endpoint and says so only when it can't be reached:
+ * nobody can sign in until it is back. */
 export function BackendStatus() {
-  const [state, setState] = useState<State>({ kind: 'loading' })
+  const [down, setDown] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   useEffect(() => {
     let active = true
-    void fetchHealth().then((next) => active && setState(next))
+    void reachable().then((ok) => active && setDown(!ok))
     return () => {
       active = false
     }
   }, [])
 
-  const recheck = () => {
-    setState({ kind: 'loading' })
-    void fetchHealth().then(setState)
+  const recheck = async () => {
+    setChecking(true)
+    setDown(!(await reachable()))
+    setChecking(false)
   }
 
+  if (!down) return null
   return (
-    <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
-      <div className="flex-1">
-        <p className="text-sm font-medium">Backend status</p>
-        {state.kind === 'loading' && <p className="text-sm text-muted-foreground">Checking…</p>}
-        {state.kind === 'ok' && (
-          <p className="text-sm text-primary">
-            {state.health.status} · v{state.health.version} · database {state.health.database}
-          </p>
-        )}
-        {state.kind === 'error' && <p className="text-sm text-destructive">Can't reach the backend: {state.message}</p>}
-      </div>
-      <Button variant="outline" size="sm" onClick={recheck}>
-        <RefreshCw /> Check again
+    <div role="alert" className="flex items-center gap-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
+      <p className="flex-1 text-sm text-destructive">MediAssist can't be reached right now, so you can't sign in yet.</p>
+      <Button variant="outline" size="sm" disabled={checking} onClick={() => void recheck()}>
+        {checking ? <Loader2 className="animate-spin" /> : <RefreshCw />} Check again
       </Button>
     </div>
   )

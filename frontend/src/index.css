@@ -18,6 +18,10 @@
   --accent: #e2f1ec;
   --accent-foreground: #00523e;
   --sidebar-accent: #d9ece6;
+  /* MA-32: large dark panels, with white text (10.6:1) or the soft tint on them. */
+  --deep: #00483a;
+  --deep-foreground: #ffffff;
+  --deep-muted: #c4e2d8;
   --sidebar-foreground: #3d4f49;
   --destructive: oklch(0.577 0.245 27.325);
   --border: #dfe8e4;
@@ -45,6 +49,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
+  --color-deep: var(--deep);
+  --color-deep-foreground: var(--deep-foreground);
+  --color-deep-muted: var(--deep-muted);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);

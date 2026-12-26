@@ -1,23 +1,57 @@
-import type { ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Stethoscope } from 'lucide-react'
 
-/** Centered card used by the sign-in, sign-up and forgot-password pages. */
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+
+/** The sign-in, sign-up and forgot-password pages: the form, and beside it on wide
+ * screens what the Assistant does. */
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center justify-center gap-2 text-lg font-semibold">
-          <Stethoscope className="size-6 text-primary" />
-          MediAssist
-        </div>
-        <div className="space-y-6 rounded-xl border bg-card p-6 shadow-sm">
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+    <div className="grid min-h-svh bg-card lg:grid-cols-2">
+      <main className="flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="flex items-center gap-2.5 text-xl font-bold">
+            <Stethoscope className="size-6 text-primary" />
+            MediAssist
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+            {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
           </div>
           {children}
         </div>
+      </main>
+      <aside aria-label="About MediAssist" className="hidden flex-col justify-center gap-7 bg-deep p-14 text-deep-foreground lg:flex">
+        <p className="max-w-md text-4xl leading-tight font-bold tracking-tight">Book, ask and manage your care by chat.</p>
+        {/* An example, so it names a weekday but no date that would go out of date. */}
+        <div lang="ur-Latn" className="flex max-w-md flex-col gap-3">
+          <p className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-[#bfe3d6] px-4 py-3 text-[#00372b]">
+            Mujhe Monday ko subah 10 baje Dr. Sara Khan ke saath appointment chahiye
+          </p>
+          <p className="max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-card px-4 py-3 text-card-foreground">
+            Appointment book ho gayi: Dr. Sara Khan, Monday, 10:00 baje.
+          </p>
+        </div>
+        <p className="text-deep-muted">Works in English and Roman Urdu</p>
+      </aside>
+    </div>
+  )
+}
+
+/** A labelled field of an auth form. `aside` sits opposite the label. */
+export function AuthField({ label, aside, className, ...props }: ComponentProps<'input'> & { label: string; aside?: ReactNode }) {
+  const id = useId()
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label htmlFor={id} className="font-semibold">
+          {label}
+        </Label>
+        {aside}
       </div>
+      <Input id={id} required className={cn('h-11 rounded-lg', className)} {...props} />
     </div>
   )
 }
