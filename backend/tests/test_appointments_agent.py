@@ -170,6 +170,28 @@ def test_free_slots_are_read_without_a_card(client, as_, people, scripted_llm, d
     assert ("check_slots", "success") in log_actions(db_session)
 
 
+def test_tool_results_name_the_day_and_a_wrong_weekday_is_put_right(client, as_, people, scripted_llm, db_session):
+    make_appointment(db_session, people["patient"], people["doctor"])
+    db_session.commit()
+    headers = as_("patient")
+    conversation_id = start(client, headers)
+    scripted_llm.script(
+        routed(("appointments", "My appointments and free times?")),
+        ScriptedLLM.tool_call("list_appointments"),
+        ScriptedLLM.tool_call("check_slots", doctor_id=people["doctor"].id, from_date="2026-12-28", to_date="2026-12-28"),
+        "You have Friday 21 December at 09:00. Also free: Friday 28 December.",
+    )
+    sequence = send(client, headers, conversation_id, "My appointments and free times?")
+
+    appointments, slots = tool_messages(scripted_llm)
+    assert '"day": "Monday 21 December"' in appointments.content
+    assert '"days": {"2026-12-28": "Monday 28 December"}' in slots.content
+    right = "You have Monday 21 December at 09:00. Also free: Monday 28 December."
+    assert sequence[-1] == ("final_text", {"agent": "appointments", "text": right})
+    saved = client.get(f"/conversations/{conversation_id}", headers=headers)
+    assert right in saved.text
+
+
 # --- Confirmation -------------------------------------------------------------------
 
 

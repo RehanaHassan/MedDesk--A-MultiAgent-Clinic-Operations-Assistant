@@ -16,9 +16,14 @@ means yesterday, so the prompt says to check when the user talks about the past.
 Times: "10:30", "10 am", "5:30pm", "10 baje", "saadhe 10" (10:30), "sawa 10" (10:15),
 "pone 10" (9:45), with subah/dopahar/shaam/raat (morning, afternoon, evening, night). A
 bare hour from 1 to 7 is read as afternoon, as the clinic is closed at night.
+
+A model also writes dates with the wrong weekday now and then ("Friday 29 December" for a
+Tuesday), so tool results name the day (`day_label`) and replies are checked
+(`correct_weekdays`, MA-33).
 """
 
 import re
+from collections.abc import Iterable
 from datetime import date, time, timedelta
 
 WEEKDAYS: dict[str, int] = {
@@ -132,3 +137,83 @@ def describe(message: str, today: date) -> str:
 def calendar(today: date, days: int = 15) -> str:
     """The next two weeks, one line, so the model never has to work out a weekday."""
     return ", ".join(f"{(today + timedelta(days=n)).strftime('%a')} {(today + timedelta(days=n)).isoformat()}" for n in range(days))
+
+
+# --- Weekdays in replies (MA-33) --------------------------------------------------------
+
+
+def day_label(day: date) -> str:
+    """A date as a reply should write it: "Tuesday 29 December"."""
+    return f"{day:%A} {day.day} {day:%B}"
+
+
+_DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september",
+           "october", "november", "december")  # fmt: skip
+_MONTH_NUMBERS = {name: n for n, name in enumerate(_MONTHS, start=1)}
+_MONTH_NUMBERS |= {name[:3]: n for name, n in _MONTH_NUMBERS.items()} | {"sept": 9}
+
+_REPLY_WEEKDAYS = {name: n for name, n in WEEKDAYS.items() if name not in _AMBIGUOUS_WEEKDAYS}
+_REPLY_WEEKDAYS |= {"mon": 0, "thur": 3, "sat": 5, "sun": 6}
+
+_WRITTEN_DAY = rf"(?P<weekday>{_alternatives(_REPLY_WEEKDAYS)})"
+_WRITTEN_DATE = (
+    r"(?:(?P<iso>\d{4}-\d{2}-\d{2})"
+    rf"|(?:(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<month>{_alternatives(_MONTH_NUMBERS)})"
+    rf"|(?P<month2>{_alternatives(_MONTH_NUMBERS)})\s+(?P<day2>\d{{1,2}})(?:st|nd|rd|th)?)"
+    r"(?:,?\s+(?P<year>\d{4}))?)\b"
+)
+_WEEKDAY_AND_DATE = (
+    re.compile(rf"\b{_WRITTEN_DAY}[ \t\u00a0\u202f,*]+(?:the\s+)?{_WRITTEN_DATE}", re.IGNORECASE),  # Friday, 29 December
+    re.compile(rf"\b{_WRITTEN_DATE}\**\s*\({_WRITTEN_DAY}\)", re.IGNORECASE),  # 29 December (Friday)
+)
+_ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}")
+
+
+def dates_in(text: str) -> set[date]:
+    """Every ISO date in a text, such as a tool result."""
+    found = set()
+    for written in _ISO_DATE.findall(text):
+        try:
+            found.add(date.fromisoformat(written))
+        except ValueError:
+            continue
+    return found
+
+
+def correct_weekdays(text: str, today: date, known: Iterable[date] = ()) -> str:
+    """A reply with each weekday that does not match the date beside it put right.
+
+    A date without a year means the `known` dates (those the tools returned) with that day
+    and month, or else the one in the two-week booking window. Any other date without a
+    year is left alone, as its year, and so its weekday, is a guess.
+
+        >>> correct_weekdays("Booked for Friday 29 December at 10:00.", date(2026, 12, 26))
+        'Booked for Tuesday 29 December at 10:00.'
+    """
+    known = set(known)
+    window = {today + timedelta(days=n) for n in range(15)}
+
+    def meant(match: re.Match[str]) -> set[date]:
+        if match["iso"]:
+            return dates_in(match["iso"])
+        day, month = int(match["day"] or match["day2"]), _MONTH_NUMBERS[(match["month"] or match["month2"]).lower()]
+        if match["year"]:
+            return dates_in(f"{match['year']}-{month:02}-{day:02}")
+        same = {d for d in known if (d.month, d.day) == (month, day)}
+        return same or {d for d in window if (d.month, d.day) == (month, day)}
+
+    def fix(match: re.Match[str]) -> str:
+        written = match["weekday"]
+        weekdays = {d.weekday() for d in meant(match)}
+        if len(weekdays) != 1 or _REPLY_WEEKDAYS[written.lower()] in weekdays:
+            return match[0]
+        right = _DAY_NAMES[weekdays.pop()]
+        if len(written) == 3 and written.lower() in {name[:3].lower() for name in _DAY_NAMES}:
+            right = right[:3]
+        start, end = match.start("weekday") - match.start(), match.end("weekday") - match.start()
+        return match[0][:start] + right + match[0][end:]
+
+    for pattern in _WEEKDAY_AND_DATE:
+        text = pattern.sub(fix, text)
+    return text

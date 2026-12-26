@@ -34,6 +34,7 @@ from mediassist.appointments import (
     Forbidden,
 )
 from mediassist.clock import ClinicClock
+from mediassist.dates import day_label
 from mediassist.mcp_servers.base import CallerMCP, ToolCall, ToolRefusal, tool_hooks
 from mediassist.models import Appointment, AppointmentStatus, Role
 from mediassist.repositories import DoctorRepository
@@ -61,6 +62,7 @@ def appointment_dict(appointment: Appointment) -> dict[str, Any]:
         "doctor_id": appointment.doctor_id,
         "doctor_name": appointment.doctor.name,
         "specialty": appointment.doctor.specialty,
+        "day": day_label(appointment.slot_start),
         "slot_start": appointment.slot_start.isoformat(timespec="minutes"),
         "slot_end": (appointment.slot_start + SLOT_LENGTH).isoformat(timespec="minutes"),
         "status": appointment.status.value,
@@ -137,6 +139,7 @@ def build_appointments_server(
                 "from_date": date_range.start.isoformat(),
                 "to_date": date_range.end.isoformat(),
                 "slot_minutes": int(SLOT_LENGTH.total_seconds() // 60),
+                "days": {slot.start.date().isoformat(): day_label(slot.start) for slot in slots},
                 "slots": [slot.start.isoformat(timespec="minutes") for slot in slots],
             }
 
