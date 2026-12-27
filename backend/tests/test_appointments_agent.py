@@ -166,7 +166,7 @@ def test_free_slots_are_read_without_a_card(client, as_, people, scripted_llm, d
 
     assert sequence[-1] == ("final_text", {"agent": "appointments", "text": "Dr. Sara Monday 21 December ko 09:00 se free hain."})
     slots = [m for m in tool_messages(scripted_llm) if m.name == "check_slots"][0]
-    assert MON_9 in slots.content and "Dr. Sara Khan" in slots.content
+    assert '"free": {"2026-12-21": ["09:00"' in slots.content and "Dr. Sara Khan" in slots.content
     assert ("check_slots", "success") in log_actions(db_session)
 
 

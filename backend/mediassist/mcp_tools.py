@@ -117,10 +117,14 @@ class MCPToolbox:
 CardBuilder = Callable[[str, Mapping[str, Any], MCPToolbox], dict[str, Any]]
 
 
-def confirmed_tools(toolbox: MCPToolbox, card_for: CardBuilder) -> list[BaseTool]:
+# Rewrites a tool's result for the model, by tool name (the server's own result is unchanged).
+Shorten = Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]
+
+
+def confirmed_tools(toolbox: MCPToolbox, card_for: CardBuilder, shorten: Shorten | None = None) -> list[BaseTool]:
     """The toolbox's tools for an agent. Reads run at once. A write builds its card,
     pauses the graph with a LangGraph interrupt, and runs only on Confirm: on Cancel it
-    raises Declined and nothing changes."""
+    raises Declined and nothing changes. `shorten` trims a long result for the model."""
 
     def make(tool: BaseTool) -> BaseTool:
         name = tool.name
@@ -133,7 +137,10 @@ def confirmed_tools(toolbox: MCPToolbox, card_for: CardBuilder) -> list[BaseTool
                 answer = interrupt(card)
                 if not (isinstance(answer, Mapping) and answer.get(CONFIRMED) is True):
                     raise Declined(name)
-            return json.dumps(toolbox.call(name, args), default=str, ensure_ascii=False)
+            result = toolbox.call(name, args)
+            if shorten and name in shorten:
+                result = shorten[name](result)
+            return json.dumps(result, default=str, ensure_ascii=False)
 
         return StructuredTool(
             name=name,

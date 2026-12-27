@@ -62,6 +62,7 @@ export function VisitNotePage() {
     setDraftError(null)
     try {
       setForm(await generateSoapDraft(appointmentId, note))
+      setError(null)
       setDrafted(true)
     } catch (err) {
       setDraftError(errorMessage(err) ?? 'Could not generate the draft. Try again, or write the note yourself.')
@@ -142,7 +143,7 @@ export function VisitNotePage() {
                 rows={9}
                 maxLength={MAX_CONSULTATION_NOTE}
                 value={note}
-                onChange={(e) => setNote(e.target.value)}
+                onChange={(e) => (setNote(e.target.value), setDraftError(null))}
               />
               <p id="consultation-hint" className="text-sm text-muted-foreground">
                 Type or paste your notes from the visit. The assistant drafts the four sections from them; nothing is saved until you
@@ -175,7 +176,7 @@ export function VisitNotePage() {
                   maxLength={5000}
                   placeholder={hint}
                   value={form[key]}
-                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                  onChange={(e) => (setForm({ ...form, [key]: e.target.value }), setError(null))}
                 />
               </div>
             ))}

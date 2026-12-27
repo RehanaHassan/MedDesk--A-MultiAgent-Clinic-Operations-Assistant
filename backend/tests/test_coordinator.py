@@ -270,7 +270,7 @@ def test_a_compound_request_is_split_routed_and_merged_into_one_reply(client, as
     appointments_prompt, clinical_prompt = scripted_llm.calls[1], scripted_llm.calls[3]
     assert appointments_prompt[0].content.endswith("Handle only this part: Book with Dr. Sara kal")
     assert clinical_prompt[0].content.endswith("Handle only this part: What are the clinic timings?")
-    assert [m.content for m in clinical_prompt[1:]] == [message]
+    assert [m.content for m in clinical_prompt[1:]] == ["What are the clinic timings?"]
     assert not any(isinstance(m, ToolMessage) for m in clinical_prompt)
 
     # The Conversation shows one reply for the one message.

@@ -166,8 +166,8 @@ def too_many_parts(language: Language, count: int) -> str:
 
 
 def merge(answers: Sequence[str]) -> str:
-    """The answers to a message's parts as one reply."""
-    return "\n\n".join(answer.strip() for answer in answers if answer.strip())
+    """The answers to a message's parts as one reply; the same answer twice is given once."""
+    return "\n\n".join(dict.fromkeys(answer.strip() for answer in answers if answer.strip()))
 
 
 # --- The route call -------------------------------------------------------------------------
@@ -196,6 +196,16 @@ class Route:
     red_flag: bool
     language: Language
     parts: tuple[tuple[str, str], ...]  # (agent, request)
+
+
+def joined(route: Route) -> Route:
+    """The route with the parts the coordinator answers itself made one: two calls to the
+    same model for one message give the same answer twice, in slightly different words."""
+    own = [request for agent, request in route.parts if agent == GENERAL]
+    if len(own) < 2:
+        return route
+    others = [part for part in route.parts if part[0] != GENERAL]
+    return Route(route.red_flag, route.language, (*others, (GENERAL, "\n".join(own))))
 
 
 def route_tool(agents: Iterable[tuple[str, str]]) -> StructuredTool:

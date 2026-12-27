@@ -181,6 +181,38 @@ def dates_in(text: str) -> set[date]:
     return found
 
 
+_BARE_DATE = re.compile(rf"\b{_WRITTEN_DATE}", re.IGNORECASE)
+
+
+def written_dates(text: str, today: date, known: Iterable[date] = ()) -> list[tuple[int, date]]:
+    """Each date written in a reply ("29 December", "2026-12-29") with where it starts. One
+    without a year means a `known` date, or else one in the two-week booking window."""
+    near = [*known, *(today + timedelta(days=n) for n in range(15))]
+    found = []
+    for match in _BARE_DATE.finditer(text):
+        if match["iso"]:
+            days = dates_in(match["iso"])
+        else:
+            number, month = int(match["day"] or match["day2"]), _MONTH_NUMBERS[(match["month"] or match["month2"]).lower()]
+            days = {d for d in near if (d.month, d.day) == (month, number)}
+        found += [(match.start(), day) for day in sorted(days)[:1]]
+    return found
+
+
+def named_days(text: str, today: date) -> list[tuple[int, date]]:
+    """Each weekday named in a reply, as the next such day, with where it starts."""
+    return [
+        (match.start(2), today + timedelta(days=(WEEKDAYS[match.group(2)] - today.weekday()) % 7))
+        for match in _WEEKDAY_RE.finditer(text.lower())
+        if match.group(2) not in _AMBIGUOUS_WEEKDAYS or match.group(3)
+    ]
+
+
+def relative_days(text: str, today: date) -> list[tuple[int, date]]:
+    """Each "aaj", "kal", "tomorrow" in a reply as a date, with where it starts."""
+    return [(m.start(), today + timedelta(days=DAY_OFFSETS[m.group(1)])) for m in _DAY_RE.finditer(text.lower())]
+
+
 def correct_weekdays(text: str, today: date, known: Iterable[date] = ()) -> str:
     """A reply with each weekday that does not match the date beside it put right.
 

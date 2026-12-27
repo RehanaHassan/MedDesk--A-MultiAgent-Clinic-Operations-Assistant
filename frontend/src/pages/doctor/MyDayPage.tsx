@@ -4,17 +4,17 @@ import { History, NotebookPen } from 'lucide-react'
 
 import { useAuth } from '@/auth/AuthProvider'
 import { FormError } from '@/components/AuthLayout'
-import { Loading, Notice, PageHeader, Panel, PersonRow } from '@/components/page'
+import { Loading, LongPanel, Notice, PageHeader, Panel, PersonRow } from '@/components/page'
 import { PatientPicker } from '@/components/PatientPicker'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { formatLongDate, formatTime, isBefore, type Appointment, type Clinic } from '@/lib/clinic'
+import { formatLongDate, formatShortDay, formatTime, isBefore, unclosedPath, type Appointment, type Clinic } from '@/lib/clinic'
 import type { Patient } from '@/lib/patients'
 import { doctorPaths } from '@/lib/visitNotes'
 import { cn } from '@/lib/utils'
 
-type Loaded = { clinic: Clinic; appointments: Appointment[] }
+type Loaded = { clinic: Clinic; appointments: Appointment[]; unclosed: Appointment[] }
 
 function greeting(now: string): string {
   const hour = Number(now.slice(11, 13))
@@ -53,13 +53,14 @@ export function MyDayPage() {
     api
       .get<Clinic>('/clinic')
       .then((clinic) =>
-        api
-          .get<Appointment[]>(`/appointments?doctor_id=${doctorId}&date_from=${clinic.today}&date_to=${clinic.today}`)
-          .then((appointments) => {
-            if (!current) return
-            setLoaded({ clinic, appointments })
-            setLoadError(null)
-          }),
+        Promise.all([
+          api.get<Appointment[]>(`/appointments?doctor_id=${doctorId}&date_from=${clinic.today}&date_to=${clinic.today}`),
+          api.get<Appointment[]>(`${unclosedPath(clinic.today)}&doctor_id=${doctorId}`),
+        ]).then(([appointments, unclosed]) => {
+          if (!current) return
+          setLoaded({ clinic, appointments, unclosed: unclosed.reverse() })
+          setLoadError(null)
+        }),
       )
       .catch(() => current && setLoadError("Could not load today's appointments. Refresh the page to try again."))
     return () => {
@@ -131,6 +132,13 @@ export function MyDayPage() {
           )}
           {list('Later today', later)}
           {list('Earlier today', earlier)}
+          <LongPanel title="Visit notes still to write" note="From earlier days" items={loaded.unclosed}>
+            {(a) => (
+              <PersonRow key={a.id} name={a.patient_name} detail={`${formatShortDay(a.slot_start)}, ${formatTime(a.slot_start)}`}>
+                <Actions appointment={a} />
+              </PersonRow>
+            )}
+          </LongPanel>
         </>
       )}
 

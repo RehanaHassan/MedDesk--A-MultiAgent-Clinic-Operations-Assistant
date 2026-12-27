@@ -28,6 +28,7 @@ import { roleHome } from '@/auth/roles'
 import { FormError } from '@/components/AuthLayout'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { NetworkError, errorCode, errorMessage } from '@/lib/api'
 import {
@@ -64,7 +65,13 @@ type Update = (change: (item: ChatItem) => ChatItem) => void
 /** What the assistant is doing right now, for the live indicator. */
 type Activity = { agent: string; tool?: string }
 
-const AGENT_LABELS: Record<string, string> = { coordinator: 'Coordinator' }
+/** The agents' names on screen. A live turn also sends them; a reopened Conversation has only the agent's id. */
+const AGENT_LABELS: Record<string, string> = {
+  coordinator: 'Coordinator',
+  appointments: 'Appointments and Records',
+  clinical_info: 'Clinical Information',
+  soap_draft: 'Clinical Information',
+}
 
 let nextId = 0
 const newId = () => `local-${++nextId}`
@@ -301,6 +308,24 @@ export function ChatPage() {
               <MessageSquarePlus /> New chat
             </Button>
           </div>
+          {/* The list beside the chat has no room on a phone. */}
+          {conversations && conversations.length > 0 && (
+            <div className="px-4 pt-2 pb-1 md:hidden">
+              <Select
+                aria-label="Conversations"
+                className="w-full"
+                value={activeId ?? ''}
+                onChange={(e) => (e.target.value ? void open(Number(e.target.value)) : newChat())}
+              >
+                <option value="">New chat</option>
+                {conversations.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <ThreadPrimitive.Viewport className="flex-1 space-y-4 overflow-y-auto p-4">
             {items.length === 0 && (
               <div className="mx-auto mt-12 max-w-sm space-y-2 text-center text-muted-foreground">

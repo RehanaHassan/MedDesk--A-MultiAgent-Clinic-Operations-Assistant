@@ -4,22 +4,34 @@ import { CalendarPlus, Phone } from 'lucide-react'
 
 import { FormError } from '@/components/AuthLayout'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { Loading, Notice, PageHeader, Panel, PersonRow } from '@/components/page'
+import { Loading, LongPanel, Notice, PageHeader, Panel, PersonRow } from '@/components/page'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { api, errorMessage } from '@/lib/api'
-import { canChange, formatLongDate, formatTime, isBefore, type Appointment, type Clinic, type Doctor } from '@/lib/clinic'
+import {
+  canChange,
+  formatLongDate,
+  formatShortDay,
+  formatTime,
+  isBefore,
+  unclosedPath,
+  type Appointment,
+  type Clinic,
+  type Doctor,
+} from '@/lib/clinic'
 import { formatPhone } from '@/lib/patients'
 import { receptionPaths } from '@/pages/reception/paths'
 
 type Action = { kind: 'cancel' | 'no-show'; appointment: Appointment }
 
-/** Story 37: every Doctor's Appointments today, with Book, Reschedule, Cancel and No-show. */
+/** Story 37: every Doctor's Appointments today, with Book, Reschedule, Cancel and No-show.
+ * Below them, those of earlier days that are still Booked, to mark as No-show (story 38). */
 export function TodayPage() {
   const [clinic, setClinic] = useState<Clinic | null>(null)
   const [doctors, setDoctors] = useState<Doctor[]>([])
   const [appointments, setAppointments] = useState<Appointment[] | null>(null)
+  const [unclosed, setUnclosed] = useState<Appointment[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [doctorId, setDoctorId] = useState('all')
   const [version, setVersion] = useState(0)
@@ -33,12 +45,17 @@ export function TodayPage() {
     let current = true
     api.get<Clinic>('/clinic').then(
       (c) =>
-        Promise.all([api.get<Doctor[]>('/doctors'), api.get<Appointment[]>(`/appointments?date_from=${c.today}&date_to=${c.today}`)]).then(
-          ([ds, list]) => {
+        Promise.all([
+          api.get<Doctor[]>('/doctors'),
+          api.get<Appointment[]>(`/appointments?date_from=${c.today}&date_to=${c.today}`),
+          api.get<Appointment[]>(unclosedPath(c.today)),
+        ]).then(
+          ([ds, list, old]) => {
             if (!current) return
             setClinic(c)
             setDoctors(ds)
             setAppointments(list)
+            setUnclosed(old.reverse())
             setLoadError(null)
           },
         ),
@@ -68,7 +85,7 @@ export function TodayPage() {
       setNotice(
         kind === 'cancel'
           ? `Cancelled ${appointment.patient_name}'s ${formatTime(appointment.slot_start)} appointment with ${appointment.doctor_name}.`
-          : `Marked ${appointment.patient_name} as a No-show for ${formatTime(appointment.slot_start)}.`,
+          : `Marked ${appointment.patient_name} as a No-show for ${formatShortDay(appointment.slot_start)} at ${formatTime(appointment.slot_start)}.`,
       )
       setVersion((v) => v + 1)
     } catch (err) {
@@ -80,6 +97,7 @@ export function TodayPage() {
   }
 
   const shown = (appointments ?? []).filter((a) => doctorId === 'all' || String(a.doctor_id) === doctorId)
+  const shownUnclosed = unclosed.filter((a) => doctorId === 'all' || String(a.doctor_id) === doctorId)
   const count = (status: Appointment['status']) => shown.filter((a) => a.status === status).length
   const stats: [string, number][] = [
     ['All appointments', shown.length],
@@ -188,6 +206,24 @@ export function TodayPage() {
               </ul>
             )}
           </Panel>
+
+          <LongPanel
+            title="Earlier days, still booked"
+            note="Mark a No-show if the patient did not come. If they did, the doctor writes the visit note."
+            items={shownUnclosed}
+          >
+            {(a) => (
+              <PersonRow
+                key={a.id}
+                name={a.patient_name}
+                detail={`${formatShortDay(a.slot_start)}, ${formatTime(a.slot_start)} · ${a.doctor_name}`}
+              >
+                <Button variant="outline" onClick={() => (setNotice(null), setAction({ kind: 'no-show', appointment: a }))}>
+                  Mark No-show
+                </Button>
+              </PersonRow>
+            )}
+          </LongPanel>
         </>
       )}
 
