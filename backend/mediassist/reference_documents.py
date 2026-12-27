@@ -346,18 +346,39 @@ class ReferenceDocumentService:
         ReferenceDocumentRepository(self.session).delete(document)
         self.session.commit()
 
+    def _refresh_source(self, document: ReferenceDocument, data: bytes, source_url: str, source_date: date | None) -> None:
+        """Give a starter document the text and source its file now has. It counts as the
+        starter's own if only the product's old name (MediAssist) differs."""
+        path = self.files_dir / (document.file_path or "")
+        if (document.source_url, document.source_date) == (source_url, source_date) or not path.is_file():
+            return
+        _, body = split_front_matter(data.decode("utf-8-sig"))
+        _, stored = split_front_matter(path.read_bytes().decode("utf-8-sig", errors="replace"))
+        if stored.replace("MediAssist", "MedDesk").split() != body.split():
+            return
+        document.source_url, document.source_date = source_url, source_date
+        self.index.index_document(document, extract_text(path.name, data))
+        path.write_bytes(data)
+        self.session.commit()
+
     def load_starter_documents(self, caller: Caller | None, directory: Path = STARTER_DIR) -> int:
         """Upload the starter set (Markdown with title/source_url/source_date front matter)
-        that is not already there, matched by title. Returns how many were added."""
-        existing = {d.title for d in self.list()}
+        that is not already there, matched by title. Returns how many were added.
+
+        A starter document already there with an old source address or date is brought up to
+        date. One an Admin uploaded under the same title, with other text, is left alone."""
+        existing = {d.title: d for d in self.list()}
         added = 0
         for path in sorted(directory.glob("*.md")):
             data = path.read_bytes()
             meta, _ = split_front_matter(data.decode("utf-8-sig"))
             title = meta.get("title") or path.stem
-            if title in existing:
-                continue
             source_date = meta.get("source_date")
+            if title in existing:
+                self._refresh_source(
+                    existing[title], data, meta.get("source_url", ""), date.fromisoformat(source_date) if source_date else None
+                )
+                continue
             self.upload(
                 caller,
                 Upload(

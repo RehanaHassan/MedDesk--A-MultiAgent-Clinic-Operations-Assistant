@@ -21,7 +21,7 @@ from typing import Any
 
 from langchain_core.tools import BaseTool, ToolException
 
-from mediassist import dates
+from mediassist import dates, free_times
 from mediassist.appointments import NotBooked, SlotNotPassed, SlotStarted
 from mediassist.chat import ChatAgent, ChatContext
 from mediassist.coordinator import Language
@@ -64,7 +64,10 @@ How you work:
   one short question at a time, and keep what the user already said in earlier messages.
 - Find a Doctor by name with list_doctors. Never ask the user for an id; find it with your tools.
 - When the user asks when a Doctor is free, or the time they want is not free, call check_slots
-  and offer a few free times (at most 6), written like 10:00 or 14:30.
+  and offer a few free times (at most 6), written like 10:00 or 14:30. Copy them from "free",
+  under their own day: a time free on one day may be taken on another. If there are more, say so.
+- check_slots without dates shows only the first times of the next few days. When the user names a
+  day or a time, pass that day as from_date and to_date to see all of its free times.
 - Slots are 15 minutes. Appointments can be booked from now up to 14 days ahead.
 - To make a change, call the tool straight away (book_appointment, reschedule_appointment,
   cancel_appointment, mark_no_show). Do not ask "shall I book it?" first: the user sees a
@@ -77,7 +80,8 @@ How you work:
   reschedule the Appointment they already have, or free times on another day.
 - Never make up Doctors, Slots, Appointments or visits: say only what your tools returned.
 - Never show ids to the user: name the Doctor, Patient, date and time instead.
-- Never give medical advice; for symptoms or medicines, suggest seeing a Doctor.
+- Never give medical advice; for symptoms or medicines, suggest seeing a Doctor. Do not answer
+  questions about tests, medicines or the clinic's rules: another agent answers those.
 - Keep replies short. Write dates like "Friday 18 December" and times like 10:00. Copy the
   weekday from the tool result ("day" or "days") or the two-week list below; never work it out."""
 
@@ -137,7 +141,7 @@ def tools(context: ChatContext) -> list[BaseTool]:
     def card(tool: str, args: Mapping[str, Any], toolbox: MCPToolbox) -> dict[str, Any]:
         return confirmation_card(tool, args, toolbox, now=clock.now)
 
-    return confirmed_tools(MCPToolbox.discover(servers, exclude=exclude), card)
+    return confirmed_tools(MCPToolbox.discover(servers, exclude=exclude), card, {free_times.TOOL: free_times.shorten})
 
 
 # --- Confirmation cards ---------------------------------------------------------------
@@ -260,4 +264,5 @@ AGENT = ChatAgent(
     tools=tools,
     briefing=briefing,
     language_notes={Language.ROMAN_URDU: ROMAN_URDU_REFUSALS},
+    check=free_times.checked_reply,
 )

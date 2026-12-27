@@ -60,6 +60,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -176,6 +177,9 @@ class ChatAgent:
     # Answers the part itself instead of the model-and-tools loop (MA-22). Its citations
     # are sent as `citation` events and kept with the reply.
     respond: Callable[[AgentRequest], AgentReply] | None = None
+    # Checks a finished reply against what the tools returned, and gives the text to show:
+    # (reply, the Conversation, the agent's own messages of this part, today, language).
+    check: Callable[[str, Sequence[BaseMessage], Sequence[BaseMessage], date, Language], str] | None = None
 
     @property
     def tools_node(self) -> str:
@@ -219,7 +223,7 @@ GENERAL_DESCRIPTION = "greetings, thanks, questions about the assistant, and any
 
 def coordinator_prompt(caller: Caller, clinic_name: str, today: str) -> str:
     return (
-        f"You are MediAssist, the assistant of {clinic_name}. Today is {today} (clinic time).\n"
+        f"You are MedDesk, the assistant of {clinic_name}. Today is {today} (clinic time).\n"
         f"You are talking to a {caller.role.value}.\n"
         "Reply in the language the user writes in (English or Roman Urdu), briefly and kindly.\n"
         f"{PLAIN_TEXT}\n"
@@ -253,7 +257,7 @@ def part_instructions(language: str, request: str | None) -> str:
     ]
     if request is not None:
         lines.append(
-            "The user's latest message has more than one request; another agent handles the rest. "
+            "The user also asked for something else, which another agent answers: do not mention it. "
             f"Handle only this part: {request}"
         )
     return "\n".join(lines)
@@ -346,7 +350,7 @@ class _Turn:
             reply = decide.too_many_parts(route.language, len(route.parts))
             return Command(update={"messages": [AIMessage(reply, name=COORDINATOR)]}, goto=END)
         emit("agent_step", agent=COORDINATOR, label=COORDINATOR_LABEL, decision="route", route=[a for a, _ in route.parts])
-        return Command(update=_routing(route, len(state["messages"])), goto="next_part")
+        return Command(update=_routing(decide.joined(route), len(state["messages"])), goto="next_part")
 
     def _next_part(self, state: ChatState) -> Command:
         """Send the next part to its agent; a Doctor part is answered here; then merge."""
@@ -363,10 +367,13 @@ class _Turn:
 
     def _view(self, state: ChatState, prompt: str) -> list[BaseMessage]:
         """What an agent sees for its part: the Conversation up to the user's message, then
-        only its own messages of this part."""
-        messages = state["messages"]
+        only its own messages of this part. Of a Compound Request it sees only its own part:
+        shown the whole message, a small model answers the other agent's part too."""
+        messages = list(state["messages"])
         if "turn_start" not in state:  # a turn routed before MA-19
             return [SystemMessage(prompt), *messages]
+        if len(state.get("route") or []) > 1:
+            messages[state["turn_start"] - 1] = HumanMessage(_latest_request(state))
         return [SystemMessage(prompt), *messages[: state["turn_start"]], *messages[state["part_start"] :]]
 
     def _part_prompt(self, state: ChatState, prompt: str) -> str:
@@ -425,7 +432,8 @@ class _Turn:
             instructions=self._part_prompt(state, ""),
         )
         reply = agent.respond(request)
-        citations = [{"agent": agent.name, **citation} for citation in reply.citations]
+        shown = {citation.get("document_id") for citation in state.get("citations") or []}  # by the other part
+        citations = [{"agent": agent.name, **c} for c in reply.citations if c.get("document_id") not in shown]
         for citation in citations:
             emit("citation", **citation)
         return self._answered(state, AIMessage(reply.text, name=agent.name), citations)
@@ -448,7 +456,13 @@ class _Turn:
             reply = self._ask(model, self._view(state, self._part_prompt(state, prompt)), agent.name)
             if reply.tool_calls:
                 return Command(update={"messages": [reply]}, goto=agent.tools_node)
-            return self._answered(state, self._with_right_weekdays(state, reply))
+            reply = self._with_right_weekdays(state, reply)
+            if agent.check is not None:
+                messages = state["messages"]
+                own = messages[state.get("part_start", 0) :]
+                text = agent.check(text_of(reply.content), messages, own, self.clock.today(), Language(state.get("language", Language.ENGLISH)))
+                reply = AIMessage(text, name=reply.name)
+            return self._answered(state, reply)
 
         node.__name__ = agent.name
         return node

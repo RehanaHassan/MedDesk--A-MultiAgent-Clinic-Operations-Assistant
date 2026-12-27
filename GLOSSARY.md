@@ -1,11 +1,11 @@
-# MediAssist
+# MedDesk
 
 A multi-agent assistant that handles the routine administrative and informational work of a single small clinic, while every clinical decision stays with the **Doctor**.
 
 ## People and roles
 
 **Role**:
-The kind of user someone acts as in MediAssist, which decides what they may see and do. There are exactly four: **Patient**, **Receptionist**, **Doctor** and **Admin**.
+The kind of user someone acts as in MedDesk, which decides what they may see and do. There are exactly four: **Patient**, **Receptionist**, **Doctor** and **Admin**.
 _Avoid_: User type, account type, permission level
 
 **Patient**:
@@ -29,13 +29,13 @@ A clinician at the **Clinic** who sees **Patients** in their **Slots** and owns 
 _Avoid_: Physician, consultant, provider
 
 **Admin**:
-The person who sets up and maintains the **Clinic** inside MediAssist: its **Staff**, **Doctors**, their **Weekly Schedules**, the **Reference Documents** and the review of the **Activity Log**. An Admin never sees clinical information.
+The person who sets up and maintains the **Clinic** inside MedDesk: its **Staff**, **Doctors**, their **Weekly Schedules**, the **Reference Documents** and the review of the **Activity Log**. An Admin never sees clinical information.
 _Avoid_: Superuser, manager, owner
 
 ## Clinic and scheduling
 
 **Clinic**:
-The single practice MediAssist serves: one location, three to five **Doctors**, no branches.
+The single practice MedDesk serves: one location, three to five **Doctors**, no branches.
 _Avoid_: Hospital, branch, practice
 
 **Weekly Schedule**:
@@ -85,7 +85,7 @@ _Avoid_: Approval, consent, acknowledgement
 ## Clinical information
 
 **Consultation Note**:
-The **Doctor**'s raw, unstructured account of a consultation, which MediAssist turns into a **SOAP Draft**.
+The **Doctor**'s raw, unstructured account of a consultation, which MedDesk turns into a **SOAP Draft**.
 _Avoid_: Rough note, dictation, clinical note
 
 **SOAP Draft**:
@@ -105,7 +105,7 @@ Facts about a medicine as its leaflet states them: uses, common side effects, st
 _Avoid_: Drug advice, prescription info, dosage advice
 
 **Reference Document**:
-A trusted document that MediAssist's answers are drawn from and cited against, such as a clinic FAQ, a clinic policy or a medicine leaflet.
+A trusted document that MedDesk's answers are drawn from and cited against, such as a clinic FAQ, a clinic policy or a medicine leaflet.
 _Avoid_: Knowledge base, source file, corpus
 
 **Red Flag**:
@@ -116,22 +116,22 @@ _Avoid_: Emergency, urgent case, alert
 The fixed, pre-written message sent in response to a **Red Flag**, telling the person to go to emergency care or call 1122, with the **Clinic**'s number.
 _Avoid_: Emergency message, warning
 
-## Talking to MediAssist
+## Talking to MedDesk
 
 **Conversation**:
-One saved chat thread between a signed-in person and MediAssist. It remembers its earlier turns and is visible only to that person.
+One saved chat thread between a signed-in person and MedDesk. It remembers its earlier turns and is visible only to that person.
 _Avoid_: Chat, session, thread
 
 **Compound Request**:
-A single message that asks for two things handled by different agents, such as a booking plus a clinic question. MediAssist splits it, handles both parts and replies once. More than two parts are declined.
+A single message that asks for two things handled by different agents, such as a booking plus a clinic question. MedDesk splits it, handles both parts and replies once. More than two parts are declined.
 _Avoid_: Multi-intent message, combined query
 
 **Notification Email**:
-An email MediAssist sends a **Patient** about an **Appointment**. It contains no clinical information.
+An email MedDesk sends a **Patient** about an **Appointment**. It contains no clinical information.
 _Avoid_: Alert, reminder mail, message
 
 ## Oversight
 
 **Activity Log**:
-The permanent record of every action MediAssist's agents take on someone's behalf, including who asked for it.
+The permanent record of every action MedDesk's agents take on someone's behalf, including who asked for it.
 _Avoid_: Audit trail, history, logs

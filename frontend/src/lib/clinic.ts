@@ -73,6 +73,15 @@ export function nextDays(start: string, count: number): string[] {
   })
 }
 
+/** The day before `day` ("2026-12-28" -> "2026-12-27"). */
+export const dayBefore = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)
+}
+
+/** Appointments from earlier days still Booked: nobody recorded the visit or a No-show. */
+export const unclosedPath = (today: string) => `/appointments?status=Booked&date_to=${dayBefore(today)}`
+
 /** Wall-clock ISO strings of the same format compare correctly as strings. */
 export const isBefore = (a: string, b: string) => a < b
 

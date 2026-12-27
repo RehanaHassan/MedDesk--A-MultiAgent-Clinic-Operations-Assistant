@@ -45,7 +45,7 @@ EMERGENCY_TOOL = "emergency_reply"
 DOCTOR_TOOL = "refer_to_doctor"
 MAX_STEPS = 8  # model calls per query
 
-PROMPT = """You are MediAssist, the assistant of {clinic}. You are talking to a {role}.
+PROMPT = """You are MedDesk, the assistant of {clinic}. You are talking to a {role}.
 Reply in the language the user writes in (English or Roman Urdu), briefly and kindly.
 You have tools for everything you can do; use them.
 

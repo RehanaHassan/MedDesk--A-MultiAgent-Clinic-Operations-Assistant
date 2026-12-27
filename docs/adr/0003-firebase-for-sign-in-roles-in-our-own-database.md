@@ -1,6 +1,6 @@
 # Firebase for sign-in only; roles and all clinic data in SQLite
 
-MediAssist uses real logins through Firebase Authentication (free Spark plan, email + password and Google sign-in). Firebase only proves *who* someone is. The backend verifies the Firebase ID token on every request, then looks up that person's **Role** and identity in our own SQLite database. Every agent tool enforces access from that lookup, never from what the model says. All clinic data stays in SQLite, so the MCP servers own one database. That covers patients, staff, schedules, appointments, visit notes and the activity log. Every self-sign-up becomes a Patient. Staff accounts are created by an Admin, and the first Admin by a setup script.
+MedDesk uses real logins through Firebase Authentication (free Spark plan, email + password and Google sign-in). Firebase only proves *who* someone is. The backend verifies the Firebase ID token on every request, then looks up that person's **Role** and identity in our own SQLite database. Every agent tool enforces access from that lookup, never from what the model says. All clinic data stays in SQLite, so the MCP servers own one database. That covers patients, staff, schedules, appointments, visit notes and the activity log. Every self-sign-up becomes a Patient. Staff accounts are created by an Admin, and the first Admin by a setup script.
 
 ## Considered Options
 

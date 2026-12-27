@@ -1,15 +1,15 @@
 ---
 title: Clinic policies
-source_url: https://mediassist.example/clinic/policies
+source_url: https://meddesk.example/clinic/policies
 source_date: 2026-12-17
 ---
 # Clinic policies
 
 ## Booking
-Appointments can be booked up to 14 days ahead, through MediAssist or at the reception desk. A patient can hold only one appointment with the same Doctor on the same day.
+Appointments can be booked up to 14 days ahead, through MedDesk or at the reception desk. A patient can hold only one appointment with the same Doctor on the same day.
 
 ## Cancelling and rescheduling
-Please cancel or reschedule at least 2 hours before your appointment so the slot can be given to someone else. You can do this yourself in MediAssist or by calling the reception desk. There is no cancellation fee.
+Please cancel or reschedule at least 2 hours before your appointment so the slot can be given to someone else. You can do this yourself in MedDesk or by calling the reception desk. There is no cancellation fee.
 
 ## Late arrival and missed appointments
 If you arrive more than 15 minutes late, the Doctor may not be able to see you in your slot and the reception desk will offer the next free slot. An appointment you miss without cancelling is marked as a no-show.

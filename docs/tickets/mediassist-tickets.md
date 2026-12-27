@@ -1,4 +1,4 @@
-# MediAssist — implementation tickets
+# MedDesk — implementation tickets
 
 Source: [docs/spec/mediassist-spec.md](../spec/mediassist-spec.md) · Vocabulary: [GLOSSARY.md](../../GLOSSARY.md) · Decisions: [docs/adr](../adr)
 

@@ -38,7 +38,7 @@ export function StaffPage() {
     <section className="space-y-6">
       <PageHeader
         title="Staff"
-        subtitle="Who can sign in to MediAssist for the clinic."
+        subtitle="Who can sign in to MedDesk for the clinic."
         action={
           !adding && (
             <Button onClick={() => (setAdding(true), setNotice(null))}>

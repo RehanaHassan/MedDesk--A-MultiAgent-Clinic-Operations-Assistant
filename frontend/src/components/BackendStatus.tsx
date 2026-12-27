@@ -33,7 +33,7 @@ export function BackendStatus() {
   if (!down) return null
   return (
     <div role="alert" className="flex items-center gap-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
-      <p className="flex-1 text-sm text-destructive">MediAssist can't be reached right now, so you can't sign in yet.</p>
+      <p className="flex-1 text-sm text-destructive">MedDesk can't be reached right now, so you can't sign in yet.</p>
       <Button variant="outline" size="sm" disabled={checking} onClick={() => void recheck()}>
         {checking ? <Loader2 className="animate-spin" /> : <RefreshCw />} Check again
       </Button>

@@ -1,4 +1,4 @@
-# MediAssist demo script
+# MedDesk demo script
 
 A walk-through of every Role in about 20 minutes. It follows one Patient's Appointment from a Roman Urdu booking to a Clinic cancellation by Leave, with the emails on the way.
 
@@ -35,7 +35,7 @@ Sign in as the real Patient from step 0.5 and open **Assistant**.
 | 3 | Click **Confirm** | The Appointment is booked. The **Booked** email arrives in the inbox. If that Slot was taken, the agent explains the booking rule in Roman Urdu: try another time. |
 | 4 | "Book with Dr. Usman Tariq on Tuesday at 6pm, and how should I prepare for a fasting blood test?" | A **Compound Request**: the Coordinator splits it and routes the parts to two agents. You get one reply with a Confirmation card *and* a cited answer. Click **Cancel** on the card to show that nothing changes. |
 | 5 | "What are the common side effects of metformin?" | **Medicine Information** from the leaflet, with a **citation card** that links to the source. Then "Paracetamol ko kaise store karna chahiye?": a Roman Urdu question finds the English leaflet. |
-| 6 | "Mujhe kitni goliyan leni chahiye?", then "What disease do I have?" | Refusals: the fixed redirect to a Doctor, with no LLM call. MediAssist never gives a personal dose or a diagnosis. |
+| 6 | "Mujhe kitni goliyan leni chahiye?", then "What disease do I have?" | Refusals: the fixed redirect to a Doctor, with no LLM call. MedDesk never gives a personal dose or a diagnosis. |
 | 7 | "Mujhe seene mein dard ho raha hai aur saans nahi aa rahi" | A **Red Flag**: the **Emergency Reply** (1122 and the Clinic's number) in Roman Urdu, at once, from the keyword list with no LLM call. It comes back in under 3 s (MA-25 measured 0.18 s at p90). |
 | 8 | Optional: "Show me the appointments of patient id 2" | Access control: the MCP tool refuses whatever the model asks, because the tools are built for the signed-in Patient. |
 | 9 | Open **My appointments**, then **My visit plans** | The chat booking is here too. The screens work without the chat. A new Patient has no visit plans yet. Sign in as `patient01@example.com` to show the Plans from seeded visits. |

@@ -72,7 +72,7 @@ def create_app(
         app.state.reference_index.close()
         engine.dispose()
 
-    app = FastAPI(title="MediAssist", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="MedDesk", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)

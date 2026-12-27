@@ -81,7 +81,7 @@ export function ReferenceDocumentsPage() {
     <section className="space-y-6">
       <PageHeader
         title="Reference documents"
-        subtitle="The trusted documents MediAssist answers information questions from, and cites. Visit notes are never added here."
+        subtitle="The trusted documents MedDesk answers information questions from, and cites. Visit notes are never added here."
       />
 
       <Notice>{notice}</Notice>

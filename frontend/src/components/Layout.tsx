@@ -123,9 +123,9 @@ export function Layout() {
 
 function Logo({ me, className }: { me: Me | null; className?: string }) {
   return (
-    <Link to={me ? roleHome[me.role] : '/'} aria-label="MediAssist home" className={cn('flex items-center gap-2 font-bold', className)}>
+    <Link to={me ? roleHome[me.role] : '/'} aria-label="MedDesk home" className={cn('flex items-center gap-2 font-bold', className)}>
       <Stethoscope className="size-6 text-primary" />
-      MediAssist
+      MedDesk
     </Link>
   )
 }

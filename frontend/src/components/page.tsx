@@ -1,8 +1,9 @@
 /** The pieces every screen is built from (MA-32): a heading, cards, and the usual messages. */
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /** The screen's heading, a line under it, and its main action beside it. */
@@ -59,6 +60,26 @@ export function PersonRow({
       </div>
       {children}
     </li>
+  )
+}
+
+const FIRST = 5
+
+/** A Panel for a list that may be long: the first few, then "Show all". */
+export function LongPanel<T>({ title, note, items, children }: { title: string; note: string; items: T[]; children: (item: T) => ReactNode }) {
+  const [all, setAll] = useState(false)
+  if (items.length === 0) return null
+  return (
+    <Panel title={`${title} (${items.length})`} aside={note}>
+      <ul className="divide-y">{(all ? items : items.slice(0, FIRST)).map(children)}</ul>
+      {items.length > FIRST && (
+        <div className="border-t p-2 text-center">
+          <Button variant="ghost" onClick={() => setAll(!all)}>
+            {all ? 'Show fewer' : `Show all ${items.length}`}
+          </Button>
+        </div>
+      )}
+    </Panel>
   )
 }
 

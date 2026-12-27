@@ -25,7 +25,7 @@ from mediassist.models import Role
 from tests.fakes import ScriptedLLM
 from tests.test_chat import as_, events, people, routed, start  # noqa: F401  (fixtures)
 
-CLINIC = ("MediAssist Clinic", "+92 300 0000000")
+CLINIC = ("MedDesk Clinic", "+92 300 0000000")
 
 
 def send(client, headers, conversation_id, message):
@@ -135,7 +135,7 @@ def test_the_llm_can_flag_what_the_keywords_miss(client, as_, scripted_llm):
 
 
 def test_without_a_clinic_number_the_reply_still_names_1122():
-    reply = emergency_reply(Language.ENGLISH, "MediAssist Clinic", "")
+    reply = emergency_reply(Language.ENGLISH, "MedDesk Clinic", "")
     assert "1122" in reply and "on ." not in reply
 
 
@@ -270,7 +270,7 @@ def test_a_compound_request_is_split_routed_and_merged_into_one_reply(client, as
     appointments_prompt, clinical_prompt = scripted_llm.calls[1], scripted_llm.calls[3]
     assert appointments_prompt[0].content.endswith("Handle only this part: Book with Dr. Sara kal")
     assert clinical_prompt[0].content.endswith("Handle only this part: What are the clinic timings?")
-    assert [m.content for m in clinical_prompt[1:]] == [message]
+    assert [m.content for m in clinical_prompt[1:]] == ["What are the clinic timings?"]
     assert not any(isinstance(m, ToolMessage) for m in clinical_prompt)
 
     # The Conversation shows one reply for the one message.
