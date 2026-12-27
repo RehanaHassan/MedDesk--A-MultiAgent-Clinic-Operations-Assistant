@@ -274,12 +274,12 @@ def test_no_email_contains_visit_note_text(client, db_session, people, token_ver
 def test_template_contents(db_session, people):
     appointment = make_appointment(db_session, people["patient"], people["doctor"], datetime(2026, 12, 21, 14, 45))
 
-    subject, body = render(NotificationEmailType.BOOKED, appointment, ClinicContact("MediAssist Clinic", "+92 300 0000000"))
+    subject, body = render(NotificationEmailType.BOOKED, appointment, ClinicContact("MedDesk Clinic", "+92 300 0000000"))
 
     assert subject == "Appointment booked: Dr. Sara Khan, Monday 21 December 2026 at 2:45 PM"
     assert body.startswith("Dear Ali Raza,\n")
     assert "Dr. Sara Khan (General Physician)" in body
-    assert body.rstrip().endswith("MediAssist Clinic, +92 300 0000000")
+    assert body.rstrip().endswith("MedDesk Clinic, +92 300 0000000")
 
 
 # --- Reminders --------------------------------------------------------------
@@ -411,10 +411,10 @@ def test_gmail_mailer_logs_in_and_sends(monkeypatch):
 
     monkeypatch.setattr("mediassist.notifications.smtplib.SMTP_SSL", FakeSMTP)
 
-    GmailMailer("clinic@gmail.com", "app-pass", "MediAssist Clinic").send("ali@example.com", "Hello", "Body\n")
+    GmailMailer("clinic@gmail.com", "app-pass", "MedDesk Clinic").send("ali@example.com", "Hello", "Body\n")
 
     assert calls == [
         ("connect", "smtp.gmail.com", 465),
         ("login", "clinic@gmail.com", "app-pass"),
-        ("send", "MediAssist Clinic <clinic@gmail.com>", "ali@example.com", "Hello", "Body\n"),
+        ("send", "MedDesk Clinic <clinic@gmail.com>", "ali@example.com", "Hello", "Body\n"),
     ]

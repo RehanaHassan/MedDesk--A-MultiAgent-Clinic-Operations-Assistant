@@ -65,7 +65,7 @@ export function DeactivateDialog({ staff, onDone, onCancel }: Props) {
       onConfirm={() => void confirm()}
       onCancel={onCancel}
     >
-      <p>They can no longer sign in or use MediAssist.</p>
+      <p>They can no longer sign in or use MedDesk.</p>
       {!ready && !error && (
         <p className="text-muted-foreground">
           <Loader2 className="mr-2 inline size-4 animate-spin" /> Checking appointments…

@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     eval_cache_path: Path = REPO_ROOT / "data" / "eval_cache"
 
     # Clinic
-    clinic_name: str = "MediAssist Clinic"
+    clinic_name: str = "MedDesk Clinic"
     clinic_phone: str = ""
     clinic_timezone: str = "Asia/Karachi"
 

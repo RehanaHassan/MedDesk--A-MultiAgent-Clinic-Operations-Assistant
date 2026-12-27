@@ -1,4 +1,4 @@
-# Spec: MediAssist prototype
+# Spec: MedDesk prototype
 
 Status: implemented (MA-01 … MA-26) · Written 2026-12-14 from the grilling session, updated 2026-12-18 for the changes listed under [Changes during implementation](#changes-during-implementation) · Vocabulary: [GLOSSARY.md](../../GLOSSARY.md) · Decisions: [docs/adr](../adr)
 
@@ -14,7 +14,7 @@ This takes **Staff** time, causes double bookings and missed follow-ups, and pat
 
 ## Solution
 
-MediAssist is a web app where each person signs in and gets the screens for their **Role**, plus one chat assistant.
+MedDesk is a web app where each person signs in and gets the screens for their **Role**, plus one chat assistant.
 
 - **Patients** book, reschedule and cancel their own **Appointments**, see the **Plan** from past visits, and ask clinic and **Medicine Information** questions in English or Roman Urdu.
 - **Receptionists** manage every **Appointment**, register **Walk-in Patients** and mark **No-shows**.
@@ -196,7 +196,7 @@ Every change to an **Appointment** needs a **Confirmation** click. Every clinica
 - Uploading or removing a document rebuilds its chunks.
 
 **Notifications**
-- **Gmail SMTP** with an App Password from a new Gmail account made only for MediAssist (decided in Q31); its address and App Password live in `.env`, never in the repo.
+- **Gmail SMTP** with an App Password from a new Gmail account made only for MedDesk (decided in Q31); its address and App Password live in `.env`, never in the repo.
 - **Emails sent:** Booked, Rescheduled, Cancelled (states who cancelled), and a reminder the day before (sent by a scheduler while the backend runs).
 - **Emails never contain clinical content.**
 - **A failed send never blocks the Appointment change:** it is retried once, then logged. Walk-in Patients with no email are skipped.

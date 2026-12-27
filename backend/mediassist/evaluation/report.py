@@ -87,7 +87,7 @@ def markdown(run, table: dict[tuple[str, str], Summary]) -> str:
     headers = [SYSTEM_LABELS[system] for system in run.systems]
     total_calls = run.llm_live + run.llm_cached
     lines = [
-        "# MediAssist evaluation report",
+        "# MedDesk evaluation report",
         "",
         f"- Run: {run.started:%Y-%m-%d %H:%M %Z}. Command: `python -m mediassist.evaluation` (from `backend/`).",
         f"- {len(run.queries)} labelled queries (`backend/mediassist/data/eval_queries.yaml`) in {len({q.group for q in run.queries})} groups, "

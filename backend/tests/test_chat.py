@@ -397,8 +397,8 @@ def test_the_admins_coordinator_is_told_what_the_admin_cannot_reach():
     from mediassist.appointments import Caller
     from mediassist.chat import coordinator_prompt
 
-    admin = coordinator_prompt(Caller(user_id=1, role=Role.ADMIN), "MediAssist Clinic", "Saturday 2026-12-19")
+    admin = coordinator_prompt(Caller(user_id=1, role=Role.ADMIN), "MedDesk Clinic", "Saturday 2026-12-19")
     assert "no access to Appointments, Patients or Visit Notes" in admin
     assert "Documents (the Reference Documents)" in admin
-    receptionist = coordinator_prompt(Caller(user_id=2, role=Role.RECEPTIONIST), "MediAssist Clinic", "Saturday 2026-12-19")
+    receptionist = coordinator_prompt(Caller(user_id=2, role=Role.RECEPTIONIST), "MedDesk Clinic", "Saturday 2026-12-19")
     assert "no access" not in receptionist

@@ -1,6 +1,6 @@
 ---
 title: Clinic FAQ
-source_url: https://mediassist.example/clinic/faq
+source_url: https://meddesk.example/clinic/faq
 source_date: 2026-12-17
 ---
 # Clinic FAQ

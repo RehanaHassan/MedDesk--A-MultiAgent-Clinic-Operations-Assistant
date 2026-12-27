@@ -1,4 +1,6 @@
-# MediAssist
+# MedDesk
+
+> The project used to be called MediAssist. The Python package (`mediassist`) and the database file keep that name.
 
 Multi-agent assistant for small clinics: patients book, reschedule and cancel appointments by chat in English or Roman Urdu, and get cited answers about the clinic and medicines. Doctors turn consultation notes into SOAP drafts they approve. Built with FastAPI, React, LangGraph, MCP and RAG on free LLM APIs.
 
@@ -96,8 +98,8 @@ Follow these steps in order, on Windows with PowerShell; macOS and Linux differe
 ### 2. Clone and create `.env`
 
 ```powershell
-git clone <this repository's URL> MediAssist
-cd MediAssist
+git clone <this repository's URL> MedDesk
+cd MedDesk
 Copy-Item .env.example .env          # macOS/Linux: cp .env.example .env
 ```
 
@@ -120,9 +122,9 @@ Backend and frontend both read this one `.env` at the repo root. [.env.example](
 
 **Gmail** (Notification Emails, optional):
 
-1. Create a new Gmail account just for MediAssist (spec, Q31). Don't use your personal one.
+1. Create a new Gmail account just for MedDesk (spec, Q31). Don't use your personal one.
 2. In that account, go to **Google Account → Security** and turn on **2-Step Verification**.
-3. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), create an App Password named `MediAssist` and copy the 16 characters.
+3. Open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), create an App Password named `MedDesk` and copy the 16 characters.
 4. Set `GMAIL_ADDRESS` to the new address and `GMAIL_APP_PASSWORD` to the App Password, without spaces.
 
 Without these two values, emails are queued and marked failed, and nothing else is affected.
@@ -507,7 +509,7 @@ Doctors spend less time writing notes, and nothing AI-written is saved without t
 
 ## Evaluation (MA-24)
 
-Numbers for how well MediAssist works, and what the multi-agent design adds over a single agent (`mediassist.evaluation`).
+Numbers for how well MedDesk works, and what the multi-agent design adds over a single agent (`mediassist.evaluation`).
 
 - **One command** runs both systems over every labelled query and writes the report. From `backend/` with the venv active, after adding `GROQ_API_KEY` and/or `GEMINI_API_KEY` to `.env`:
 
@@ -552,7 +554,7 @@ Things that can still make a chat reply slow are outside the app: Groq and Gemin
 
 ### Error handling
 
-- **Network errors:** a request that never reaches the backend (offline, backend down, connection dropped mid-reply) shows "Can't reach MediAssist. Check your internet connection and try again." instead of the browser's "Failed to fetch". If the account itself can't be loaded, the page offers **Try again** and **Sign out**.
+- **Network errors:** a request that never reaches the backend (offline, backend down, connection dropped mid-reply) shows "Can't reach MedDesk. Check your internet connection and try again." instead of the browser's "Failed to fetch". If the account itself can't be loaded, the page offers **Try again** and **Sign out**.
 - **Expired Firebase tokens:** a 401 is retried once with a freshly refreshed ID token (an ID token lasts an hour; a laptop waking from sleep can send an old one). If the refreshed token is still refused, the user is signed out with "Your session has expired. Please sign in again."
 - **LLM busy:** every chat view (all four Roles share one chat screen) shows the busy message in an amber notice with a link to that Role's screens; the SOAP Draft on the Visit Note screen shows its own busy message and the Doctor can write the note by hand.
 

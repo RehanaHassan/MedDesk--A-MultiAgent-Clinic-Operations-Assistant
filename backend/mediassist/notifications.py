@@ -142,7 +142,7 @@ def render(kind: NotificationEmailType, appointment: Appointment, clinic: Clinic
             "",
             *lines,
             "",
-            "To change or cancel, use the MediAssist app or call the Clinic.",
+            "To change or cancel, use the MedDesk app or call the Clinic.",
             "",
             contact,
         ]

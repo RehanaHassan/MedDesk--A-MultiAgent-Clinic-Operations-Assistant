@@ -13,7 +13,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <div className="w-full max-w-sm space-y-6">
           <div className="flex items-center gap-2.5 text-xl font-bold">
             <Stethoscope className="size-6 text-primary" />
-            MediAssist
+            MedDesk
           </div>
           <div className="space-y-1.5">
             <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
@@ -22,7 +22,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           {children}
         </div>
       </main>
-      <aside aria-label="About MediAssist" className="hidden flex-col justify-center gap-7 bg-deep p-14 text-deep-foreground lg:flex">
+      <aside aria-label="About MedDesk" className="hidden flex-col justify-center gap-7 bg-deep p-14 text-deep-foreground lg:flex">
         <p className="max-w-md text-4xl leading-tight font-bold tracking-tight">Book, ask and manage your care by chat.</p>
         {/* An example, so it names a weekday but no date that would go out of date. */}
         <div lang="ur-Latn" className="flex max-w-md flex-col gap-3">

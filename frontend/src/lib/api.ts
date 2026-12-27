@@ -1,5 +1,5 @@
 /**
- * Thin wrapper around fetch for the MediAssist backend.
+ * Thin wrapper around fetch for the MedDesk backend.
  *
  * Every request attaches the signed-in user's Firebase ID token as a Bearer token.
  * MA-25 robustness:
@@ -28,7 +28,7 @@ export function setSessionExpiredHandler(handler: () => void) {
   onSessionExpired = handler
 }
 
-export const NETWORK_MESSAGE = "Can't reach MediAssist. Check your internet connection and try again."
+export const NETWORK_MESSAGE = "Can't reach MedDesk. Check your internet connection and try again."
 
 /** The request never got an answer: offline, or the backend is not running. */
 export class NetworkError extends Error {

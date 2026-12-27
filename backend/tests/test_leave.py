@@ -319,4 +319,4 @@ def test_only_the_admin_manages_leave(client, token_verifier, clinic, db_session
 def _contact():
     from mediassist.notifications import ClinicContact
 
-    return ClinicContact(name="MediAssist Clinic", phone="+92 300 0000000")
+    return ClinicContact(name="MedDesk Clinic", phone="+92 300 0000000")

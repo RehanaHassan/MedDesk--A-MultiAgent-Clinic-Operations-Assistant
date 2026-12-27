@@ -431,7 +431,7 @@ def test_clinic_gives_contact_and_clinic_time_to_every_role(client, db_session, 
 
     assert response.status_code == 200
     assert response.json() == {
-        "name": "MediAssist Clinic",
+        "name": "MedDesk Clinic",
         "phone": "+92 300 0000000",
         "timezone": "Asia/Karachi",
         "now": "2026-12-17T08:00:00",

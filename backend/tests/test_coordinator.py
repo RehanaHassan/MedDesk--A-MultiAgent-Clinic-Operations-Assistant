@@ -25,7 +25,7 @@ from mediassist.models import Role
 from tests.fakes import ScriptedLLM
 from tests.test_chat import as_, events, people, routed, start  # noqa: F401  (fixtures)
 
-CLINIC = ("MediAssist Clinic", "+92 300 0000000")
+CLINIC = ("MedDesk Clinic", "+92 300 0000000")
 
 
 def send(client, headers, conversation_id, message):
@@ -135,7 +135,7 @@ def test_the_llm_can_flag_what_the_keywords_miss(client, as_, scripted_llm):
 
 
 def test_without_a_clinic_number_the_reply_still_names_1122():
-    reply = emergency_reply(Language.ENGLISH, "MediAssist Clinic", "")
+    reply = emergency_reply(Language.ENGLISH, "MedDesk Clinic", "")
     assert "1122" in reply and "on ." not in reply
 
 
