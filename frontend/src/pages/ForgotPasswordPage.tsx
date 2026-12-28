@@ -30,7 +30,11 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout title="Reset your password" subtitle="We'll email you a link to choose a new password.">
+    <AuthLayout
+      title="Reset your password"
+      subtitle="We'll email you a link to choose a new password."
+      message="It happens. Let's get you back in."
+    >
       {sent ? (
         <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
           If an account exists for <strong>{email.trim()}</strong>, a reset link is on its way. Check your inbox and

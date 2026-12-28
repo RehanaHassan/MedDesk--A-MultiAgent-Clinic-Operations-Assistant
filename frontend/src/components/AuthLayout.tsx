@@ -1,15 +1,38 @@
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, useId, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type ReactNode } from 'react'
 import { Stethoscope } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+// Three.js is large, so only these pages load it, after the form is on screen.
+const ClinicScene = lazy(() => import('@/components/clinic-scene/ClinicScene'))
+
+const wideScreen = window.matchMedia('(min-width: 64rem)')
+const onWideScreenChange = (notify: () => void) => {
+  wideScreen.addEventListener('change', notify)
+  return () => wideScreen.removeEventListener('change', notify)
+}
+
+type AuthLayoutProps = {
+  title: string
+  subtitle?: string
+  /** The line on the side panel. */
+  message: string
+  /** Shows the clinic in the evening, with its lamps on. */
+  evening?: boolean
+  children: ReactNode
+}
+
 /** The sign-in, sign-up and forgot-password pages: the form, and beside it on wide
- * screens what the Assistant does. */
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+ * screens a moving 3D clinic, which turns its lights down while a password is typed. */
+export function AuthLayout({ title, subtitle, message, evening, children }: AuthLayoutProps) {
+  const isWide = useSyncExternalStore(onWideScreenChange, () => wideScreen.matches)
+  const [inPassword, setInPassword] = useState(false)
+  const onFocus = (event: FocusEvent) =>
+    setInPassword(event.target instanceof HTMLInputElement && event.target.type === 'password')
   return (
     <div className="grid min-h-svh bg-card lg:grid-cols-2">
-      <main className="flex items-center justify-center px-6 py-10">
+      <main onFocus={onFocus} onBlur={() => setInPassword(false)} className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm space-y-6">
           <div className="flex items-center gap-2.5 text-xl font-bold">
             <Stethoscope className="size-6 text-primary" />
@@ -22,19 +45,16 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           {children}
         </div>
       </main>
-      <aside aria-label="About MedDesk" className="hidden flex-col justify-center gap-7 bg-deep p-14 text-deep-foreground lg:flex">
-        <p className="max-w-md text-4xl leading-tight font-bold tracking-tight">Book, ask and manage your care by chat.</p>
-        {/* An example, so it names a weekday but no date that would go out of date. */}
-        <div lang="ur-Latn" className="flex max-w-md flex-col gap-3">
-          <p className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-[#bfe3d6] px-4 py-3 text-[#00372b]">
-            Mujhe Monday ko subah 10 baje Dr. Sara Khan ke saath appointment chahiye
-          </p>
-          <p className="max-w-[85%] self-start rounded-2xl rounded-bl-sm bg-card px-4 py-3 text-card-foreground">
-            Appointment book ho gayi: Dr. Sara Khan, Monday, 10:00 baje.
-          </p>
-        </div>
-        <p className="text-deep-muted">Works in English and Roman Urdu</p>
-      </aside>
+      {isWide && (
+        <aside aria-label="About MedDesk" className="sticky top-0 h-svh overflow-hidden bg-deep text-deep-foreground">
+          <Suspense>
+            <ClinicScene evening={evening} dim={inPassword} />
+          </Suspense>
+          <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-deep from-35% to-transparent px-12 pt-40 pb-12">
+            <p className="max-w-md text-4xl leading-tight font-bold tracking-tight text-balance">{message}</p>
+          </div>
+        </aside>
+      )}
     </div>
   )
 }

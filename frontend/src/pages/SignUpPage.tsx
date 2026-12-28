@@ -40,7 +40,12 @@ export function SignUpPage() {
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="For patients of the clinic. You'll complete your profile next.">
+    <AuthLayout
+      title="Create your account"
+      subtitle="For patients of the clinic. You'll complete your profile next."
+      evening
+      message="New here? Come on in."
+    >
       <FormError message={error} />
       <form className="space-y-4" onSubmit={onSubmit}>
         <AuthField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
