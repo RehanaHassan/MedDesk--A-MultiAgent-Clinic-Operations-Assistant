@@ -37,7 +37,11 @@ export function SignInPage() {
   }
 
   return (
-    <AuthLayout title="Sign in" subtitle="For patients, doctors, receptionists and admins.">
+    <AuthLayout
+      title="Sign in"
+      subtitle="For patients, doctors, receptionists and admins."
+      message="Good to see you again."
+    >
       <BackendStatus />
       <FormError message={error ?? notice} />
       <form className="space-y-4" onSubmit={onSubmit}>
