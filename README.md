@@ -190,6 +190,28 @@ Open http://localhost:5173 and sign in with a [demo account](#demo-clinic-seed).
 - **Speed:** `python -m mediassist.performance` checks the speed targets offline (see [MA-25](#performance-robustness-and-responsive-check-ma-25)).
 - **Evaluation:** `python -m mediassist.evaluation` writes the evaluation report to `docs/evaluation/` (see [Evaluation](#evaluation-ma-24)). It uses your LLM keys and takes a while on the free tiers, so run it once before a demo.
 
+### Share it with other people (free)
+
+`start-meddesk.cmd` runs MedDesk on your computer at one address. With `--public`, [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel) also gives it an `https://<computer>.<tailnet>.ts.net` address that anyone can open in a browser, with nothing to install.
+
+Set up once, after steps 1 to 7:
+
+1. Create a free account at [tailscale.com](https://tailscale.com/), install Tailscale on this computer and sign in.
+2. From the repo root, run `.\start-meddesk.cmd --public`. The first time, Tailscale may print a link for turning on Funnel: open it, approve, and run the command again if it stopped.
+3. Copy the `ts.net` address it prints. In the Firebase console, open **Authentication → Settings → Authorized domains** and add it, without `https://`. Google sign-in needs this.
+
+Then, each time:
+
+```powershell
+.\start-meddesk.cmd --public
+```
+
+- **What it does:** backs up the data, builds the website, starts MedDesk and opens the public address. Without `--public`, MedDesk is only at http://localhost:8000.
+- **To stop sharing:** press Ctrl+C. The address works only while the command runs and the computer is awake and online. The address stays the same next time.
+- **Anyone with the address can sign up as a Patient**, so keep only made-up data in it. Give each person a demo account for the Role they should try. To change the demo passwords, edit the `DEMO_*_PASSWORD` values in `.env` and run `python -m mediassist.setup`.
+- **Backups** are in `backups/<date-time>/`, one per start, and are never deleted automatically. `python -m mediassist.backup` makes one at any time.
+- **To go back to a backup:** stop MedDesk, rename `data` to `data-old`, then copy the backup folder to the repo root and name it `data`. Accounts created or removed in Firebase since then are not undone.
+
 ### Commands at a glance
 
 | What | Where | Command |
@@ -199,6 +221,8 @@ Open http://localhost:5173 and sign in with a [demo account](#demo-clinic-seed).
 | Index the Reference Documents | `backend/` | `python -m mediassist.reference_documents` |
 | Run the backend | `backend/` | `uvicorn mediassist.main:create_app --factory --reload` |
 | Run the frontend | `frontend/` | `npm run dev` |
+| Run both at one address, or share it | repo root | `.\start-meddesk.cmd`, `.\start-meddesk.cmd --public` |
+| Back up the data | `backend/` | `python -m mediassist.backup` |
 | Backend tests | `backend/` | `pytest` |
 | Frontend checks | `frontend/` | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Speed targets | `backend/` | `python -m mediassist.performance` |
