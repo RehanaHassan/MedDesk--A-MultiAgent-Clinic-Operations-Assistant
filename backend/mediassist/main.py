@@ -5,6 +5,7 @@ import time
 import uuid
 from collections.abc import Sequence
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -37,6 +38,7 @@ from mediassist.logging import configure_logging
 from mediassist.notifications import ClinicContact, EmailWorker, Mailer, NotificationHook, build_mailer
 from mediassist.reference_documents import E5Embedder, Embedder, ReferenceIndex
 from mediassist.visit_notes import VisitNoteApprovals
+from mediassist.website import add_website
 
 log = logging.getLogger("mediassist")
 
@@ -49,12 +51,15 @@ def create_app(
     accounts: AccountService | None = None,
     llm: LLMFactory | None = None,
     embedder: Embedder | None = None,
+    website: Path | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass fakes for the external services (token verifier,
     mailer, Firebase accounts, the LLM chain, the embedding model).
 
     Every Appointment change is recorded in the Activity Log and queues its
-    Notification Email; extra `appointment_hooks` run after those on every change."""
+    Notification Email; extra `appointment_hooks` run after those on every change.
+
+    `website` is a frontend build to serve at the same address (mediassist.share)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -144,6 +149,8 @@ def create_app(
     chat_routes.register_error_handler(app)
     reference_document_routes.register_error_handler(app)
     llm_layer.register_error_handler(app)
+    if website:
+        add_website(app, website)  # last: it answers every path the API doesn't
 
     log.info(
         "app_started",

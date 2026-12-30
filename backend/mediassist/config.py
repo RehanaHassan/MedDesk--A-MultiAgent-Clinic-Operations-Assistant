@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # Uploaded Reference Document files (the index holds their chunks)
     reference_documents_path: Path = REPO_ROOT / "data" / "reference_documents"
     eval_cache_path: Path = REPO_ROOT / "data" / "eval_cache"
+    # Each backup is a folder in here (mediassist.backup)
+    backups_path: Path = REPO_ROOT / "backups"
 
     # Clinic
     clinic_name: str = "MedDesk Clinic"
@@ -66,6 +68,7 @@ class Settings(BaseSettings):
         "chroma_path",
         "reference_documents_path",
         "eval_cache_path",
+        "backups_path",
         "firebase_service_account_path",
     )
     @classmethod

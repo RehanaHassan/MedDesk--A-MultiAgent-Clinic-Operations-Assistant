@@ -12,6 +12,7 @@ data/
 *.sqlite3
 chroma/
 eval_cache/
+backups/
 
 # Python
 __pycache__/
